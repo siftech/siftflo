@@ -7,7 +7,7 @@ import PRESETS from "../../siftflo/presets.json";
 
 export { PRESETS };
 
-const SECTIONS = ["nodes", "ports", "edges", "callouts"];
+const SECTIONS = ["nodes", "ports", "edges", "callouts", "statuses", "marks"];
 
 /**
  * A preset extended by an app's vocabulary, two levels deep: each section

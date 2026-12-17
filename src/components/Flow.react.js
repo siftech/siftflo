@@ -37,6 +37,7 @@ export default function Flow({
   reflow = "right",
   reflowGap,
   collapseOnDoubleClick = true,
+  statusStyle = "icon",
   className,
   style,
   setProps,
@@ -75,6 +76,7 @@ export default function Flow({
         reflow={reflow}
         reflowGap={reflowGap}
         collapseOnDoubleClick={collapseOnDoubleClick}
+        statusStyle={statusStyle}
         className={className}
         style={style}
         setProps={setProps}
@@ -126,7 +128,12 @@ Flow.propTypes = {
    * `data` is the app's own: the canvas ignores it and sends it back with
    * the node's clicks. `muted` draws it faint (whole again while hovered or
    * selected; a muted container mutes what's inside), and `className` is
-   * added to its element, for what the vocabulary can't say.
+   * added to its element, for what the vocabulary can't say. A `status`
+   * (from the vocabulary's statuses: how it's doing) shows at a card's
+   * title row's right, or a glyph's lower left; a card's `progress` (0 to
+   * 1) as a line along its title row's foot. Its `marks` (names from the
+   * vocabulary's marks: new, proposed, ...) show as chips with their words,
+   * right-justified above it.
    *
    * `edges`: each has a `source` and a `target` (node ids), and may name a
    * `sourcePort` (an output's id; "out", the node itself, by default) and a
@@ -134,7 +141,8 @@ Flow.propTypes = {
    * vocabulary's edges, a `color` (one, or [from, to], used only when the
    * kind takes color), a `label`, an `id` (by default
    * "source:sourcePort->target:targetPort"), `data` (the app's own),
-   * `muted`, and `className`, as a node's.
+   * `muted`, `className`, and `marks` (a halo beneath it, its words on
+   * hover), as a node's.
    *
    * `callouts`: notes on the canvas, each {id, text, anchor, kind, author,
    * offset, hidden}: `anchor` is {"node": id}, {"node": id, "port": id}, or
@@ -143,7 +151,12 @@ Flow.propTypes = {
    * dragged it, as `movedCallout` reported); `hidden` shows it as a mark.
    *
    * `vocabulary`: {"nodes": {...}, "ports": {...}, "edges": {...},
-   * "callouts": {...}}, each kind a spec (see siftflo.presets). `preset`
+   * "callouts": {...}, "statuses": {...}, "marks": {...}}, each kind a
+   * spec (see siftflo.presets). A status's spec: `icon` (a built-in name
+   * or {path}), `label` (its word), and `accent` (a color, only if the app
+   * wants one: statuses are ink). A mark's: `label`, `outline` (its chip's
+   * border and its edge halo's color; else quiet), `dash` ("dashed"), and
+   * `strike` (a line through a card's title, an ✕ across an edge). `preset`
    * ("workflow" or "provenance"), if given, is merged under it; without
    * one, the vocabulary is the whole of it, as the graph classes send it.
    */
@@ -181,6 +194,9 @@ Flow.propTypes = {
         data: PropTypes.any,
         muted: PropTypes.bool,
         className: PropTypes.string,
+        status: PropTypes.string,
+        progress: PropTypes.number,
+        marks: PropTypes.arrayOf(PropTypes.string),
       }),
     ),
     edges: PropTypes.arrayOf(
@@ -196,6 +212,7 @@ Flow.propTypes = {
         data: PropTypes.any,
         muted: PropTypes.bool,
         className: PropTypes.string,
+        marks: PropTypes.arrayOf(PropTypes.string),
       }),
     ),
     callouts: PropTypes.arrayOf(
@@ -220,7 +237,8 @@ Flow.propTypes = {
   /**
    * The canvas's words, over its English: {"full", "compact", "glyph"}
    * (the level buttons' names), "detail" ("{level} detail", their spoken
-   * labels), and "note" ("Note: {text}", a note mark's).
+   * labels), "note" ("Note: {text}", a note mark's), and "status"
+   * ("Status: {label}", a status's).
    */
   labels: PropTypes.shape({
     full: PropTypes.string,
@@ -228,6 +246,7 @@ Flow.propTypes = {
     glyph: PropTypes.string,
     detail: PropTypes.string,
     note: PropTypes.string,
+    status: PropTypes.string,
   }),
 
   /**
@@ -325,6 +344,12 @@ Flow.propTypes = {
   /** Collapse and expand a container by double-clicking it (still
    * reported as doubleClickedNode). */
   collapseOnDoubleClick: PropTypes.bool,
+
+  /**
+   * How a node's status shows: "icon" (its icon, in ink, its word on hover;
+   * the default), "word", "both", or "none".
+   */
+  statusStyle: PropTypes.oneOf(["icon", "word", "both", "none"]),
 
   /** CSS classes on the frame, beside "siftflo". */
   className: PropTypes.string,

@@ -6,6 +6,7 @@
 
 import { createContext, memo, useContext, useId } from "react";
 import { BaseEdge, EdgeLabelRenderer } from "@xyflow/react";
+import { colorOf } from "./vocabulary";
 
 // With edge labels shown on hover (`edgeLabels="hover"`), what's hovered
 // and selected: {node, edge, selected (a Set of node ids)}. Null otherwise,
@@ -112,6 +113,29 @@ function SiftEdge({
             <stop offset="1" stopColor={colors[1]} />
           </linearGradient>
         </defs>
+      ) : null}
+      {((data && data.markList) || []).map((mark, index) => (
+        // A mark's halo beneath the edge: never its stroke, whose dash and
+        // color already say its kind and confidence.
+        <path
+          key={`mark-${mark.name}`}
+          d={path}
+          className="sf-edge-mark"
+          style={{
+            // Ink-quiet by default; the mark's own color if the app gives it.
+            stroke: mark.outline ? colorOf(mark.outline, null) : "var(--sf-muted)",
+            strokeWidth: width + 7 + index * 5,
+            strokeDasharray: mark.dash === "dashed" ? "6 5" : undefined,
+          }}
+        >
+          <title>{mark.label || mark.name}</title>
+        </path>
+      ))}
+      {((data && data.markList) || []).some((mark) => mark.strike) ? (
+        <path
+          d={`M${middle[0] - 5} ${middle[1] - 5} L${middle[0] + 5} ${middle[1] + 5} M${middle[0] + 5} ${middle[1] - 5} L${middle[0] - 5} ${middle[1] + 5}`}
+          className="sf-edge-strike"
+        />
       ) : null}
       {selected ? (
         <path

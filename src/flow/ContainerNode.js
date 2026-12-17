@@ -11,6 +11,7 @@ import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import CardNode from "./CardNode";
+import { CardStatus, MarkChips, Progress } from "./status";
 
 // Where the first border port sits below the top, and the step between them.
 const FIRST_PORT = 52;
@@ -41,6 +42,7 @@ function ContainerNode(props) {
       onMouseLeave={() => setHovered(false)}
     >
       <LevelControls
+        marked={Boolean(data.markList && data.markList.length)}
         node={id}
         level="full"
         visible={hovered || selected}
@@ -49,9 +51,18 @@ function ContainerNode(props) {
       <div className="sf-card-title sf-container-title">
         <Port node={id} port={NODE_IN} side="target" hidden />
         <KindBadge family={spec.family} icon={data.icon || spec.icon} />
-        <span className="sf-card-title-text" title={data.title}>
+        <span
+          className={
+            (data.markList || []).some((mark) => mark.strike)
+              ? "sf-card-title-text sf-struck"
+              : "sf-card-title-text"
+          }
+          title={data.title}
+        >
           {data.title}
         </span>
+        <CardStatus status={data.status} spec={data.statusSpec} />
+        <Progress progress={data.progress} spec={data.statusSpec} />
         <Port node={id} port={NODE_OUT} side="source" hidden />
       </div>
       {(data.inputs || []).map((row, index) => (
@@ -87,6 +98,7 @@ function ContainerNode(props) {
         </div>
       ))}
       <Badge badge={data.badge} x="calc(100% - 4px)" y={4} />
+      <MarkChips marks={data.markList} />
     </div>
   );
 }

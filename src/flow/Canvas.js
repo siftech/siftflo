@@ -21,6 +21,7 @@ import { CalloutLayer } from "./Callouts";
 import { buildGraph, checkCallouts } from "./graph";
 import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES, sizeVariables } from "./geometry";
 import { DEFAULT_LABELS, LabelsContext } from "./labels";
+import { StatusStyleContext } from "./status";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
 import { reflowShifts } from "./reflow";
@@ -511,6 +512,7 @@ export default function Canvas(props) {
   }
   return (
     <LabelsContext.Provider value={labels}>
+     <StatusStyleContext.Provider value={props.statusStyle || "icon"}>
       <EdgeLitContext.Provider value={lit}>
         <PortClickContext.Provider value={onPortClick}>
           <LevelContext.Provider value={chooseLevel}>
@@ -564,6 +566,7 @@ export default function Canvas(props) {
           </LevelContext.Provider>
         </PortClickContext.Provider>
       </EdgeLitContext.Provider>
+     </StatusStyleContext.Provider>
     </LabelsContext.Provider>
   );
 }

@@ -15,6 +15,7 @@ import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import { GlyphLevel, IconShape, Label } from "./GlyphNode";
 import { GEOMETRY, glyphExtent } from "./geometry";
+import { CardStatus, GlyphStatus, MarkChips, Progress } from "./status";
 
 function CardNode({ id, data, selected }) {
   const [hovered, setHovered] = useState(false);
@@ -45,6 +46,7 @@ function CardNode({ id, data, selected }) {
     style["--sf-data"] = Array.isArray(color) ? color[0] : color;
   }
   const full = level === "full";
+  const struck = (data.markList || []).some((mark) => mark.strike);
   return (
     <div
       className={classes.join(" ")}
@@ -53,6 +55,7 @@ function CardNode({ id, data, selected }) {
       onMouseLeave={() => setHovered(false)}
     >
       <LevelControls
+        marked={Boolean(data.markList && data.markList.length)}
         node={id}
         level={level}
         visible={hovered || selected}
@@ -63,9 +66,14 @@ function CardNode({ id, data, selected }) {
         {/* Compact: every row's ports merge into the title row's sides. */}
         {full ? null : <MergedPorts id={id} data={data} container={container} />}
         <KindBadge family={spec.family} icon={data.icon || spec.icon} />
-        <span className="sf-card-title-text" title={data.title}>
+        <span
+          className={struck ? "sf-card-title-text sf-struck" : "sf-card-title-text"}
+          title={data.title}
+        >
           {data.title}
         </span>
+        <CardStatus status={data.status} spec={data.statusSpec} />
+        <Progress progress={data.progress} spec={data.statusSpec} />
         <Port node={id} port={NODE_OUT} side="source" hidden />
       </div>
       {full
@@ -117,6 +125,7 @@ function CardNode({ id, data, selected }) {
         </div>
       ) : null}
       <Badge badge={data.badge} x={style.width - 4} y={4} />
+      <MarkChips marks={data.markList} />
     </div>
   );
 }
@@ -169,6 +178,8 @@ function CardAsGlyph({ id, data, selected }) {
         />
         <Port node={id} port={NODE_OUT} side="source" hidden />
         <Badge badge={data.badge} x={extent.x * 2 + 1} y={-1} />
+        <GlyphStatus status={data.status} spec={data.statusSpec} />
+        <MarkChips marks={data.markList} />
         <Label title={data.title} place="below" />
       </div>
     </GlyphLevel>

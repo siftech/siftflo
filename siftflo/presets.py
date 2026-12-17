@@ -1,8 +1,8 @@
 """siftflo's presets: vocabularies of node, port, and edge kinds to start from.
 
-A vocabulary is four sections, ``nodes``, ``ports``, ``edges``, and
-``callouts``, each a dict from a kind's name to its spec (how that kind
-looks). An app picks a
+A vocabulary is six sections, ``nodes``, ``ports``, ``edges``,
+``callouts``, ``statuses``, and ``marks``, each a dict from a kind's name to
+its spec (how that kind looks). An app picks a
 preset by name (``Flow(preset="provenance")``) and adds or changes kinds of
 its own (``Flow(vocabulary={...})``), merged over the preset's as
 :func:`extend` merges them. The browser merges the same way, from the same
@@ -28,6 +28,18 @@ an arc drawn across them).
 Callout kinds: ``icon`` (as a node kind's) and ``accent`` (a color or a
 theme name), who wrote a note; ``label``, a name for its byline when the
 callout gives no ``author``.
+
+Statuses (how a node is doing): ``icon`` (a built-in name: "pending",
+"running", "done", "failed", "blocked", "skipped", or "dot"; or
+``{"path": "..."}``), ``label`` (its word), and ``accent`` (a color, only
+when the app wants one: a status is ink, its shape saying it, since a
+card's border may already be a confidence).
+
+Marks (set apart without changing what a node or edge means: new,
+proposed, removed, ...): ``label`` (its word, on its chip), ``outline`` (a
+color for its chip's border and its edge halo; else quiet), ``dash``
+("dashed"), and ``strike`` (true: a line through a card's title, an x
+across an edge).
 """
 
 from __future__ import annotations
@@ -37,7 +49,7 @@ import json
 from importlib import resources
 from typing import Any
 
-SECTIONS = ("nodes", "ports", "edges", "callouts")
+SECTIONS = ("nodes", "ports", "edges", "callouts", "statuses", "marks")
 
 Vocabulary = dict[str, dict[str, dict[str, Any]]]
 

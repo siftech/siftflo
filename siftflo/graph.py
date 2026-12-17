@@ -221,12 +221,18 @@ class FlowGraph:
         data: Any = None,
         muted: bool | None = None,
         class_name: str | None = None,
+        status: str | None = None,
+        progress: float | None = None,
+        marks: Iterable[str] = (),
         **extra: Any,
     ) -> str:
         """Add a card: a title row, then rows of inputs (ports on its left)
         and outputs (on its right), from :func:`row`. `at` is its top-left
         corner (relative to its `parent` container, if it has one). `muted`
-        draws it faint; `class_name` is added to its element. `extra` passes
+        draws it faint; `class_name` is added to its element. `status` names
+        one of the vocabulary's statuses, shown at its title row's right;
+        `progress` (0 to 1) a line along its title row's foot; `marks` names
+        the vocabulary's marks, shown as chips above it. `extra` passes
         fields the canvas takes under its own names.
         """
         fields = {
@@ -238,6 +244,9 @@ class FlowGraph:
             "width": width,
             "muted": muted,
             "className": class_name,
+            "status": status,
+            "progress": progress,
+            "marks": list(marks) or None,
         }
         return self._add_node(
             "card", id, kind, title, at, color, parent, data, fields, extra
@@ -260,11 +269,14 @@ class FlowGraph:
         data: Any = None,
         muted: bool | None = None,
         class_name: str | None = None,
+        status: str | None = None,
+        marks: Iterable[str] = (),
         **extra: Any,
     ) -> str:
         """Add a glyph: a small mark, or a picture (`image`), its title and
         `value` beside it ("below" or "right", `label_position`). `at` is its
-        center. `stack` draws a few alike as layers.
+        center. `stack` draws a few alike as layers. A `status` shows at its
+        lower left; `marks` as chips above it.
         """
         fields = {
             "value": value,
@@ -274,6 +286,8 @@ class FlowGraph:
             "badge": dict(badge) if badge else None,
             "muted": muted,
             "className": class_name,
+            "status": status,
+            "marks": list(marks) or None,
         }
         return self._add_node(
             "glyph", id, kind, title, at, color, parent, data, fields, extra
@@ -297,6 +311,9 @@ class FlowGraph:
         data: Any = None,
         muted: bool | None = None,
         class_name: str | None = None,
+        status: str | None = None,
+        progress: float | None = None,
+        marks: Iterable[str] = (),
         **extra: Any,
     ) -> str:
         """Add a container: nodes naming it as their `parent` sit inside
@@ -313,6 +330,9 @@ class FlowGraph:
             "level": level,
             "muted": muted,
             "className": class_name,
+            "status": status,
+            "progress": progress,
+            "marks": list(marks) or None,
         }
         return self._add_node(
             "container", id, kind, title, at, color, parent, data, fields, extra
@@ -332,6 +352,7 @@ class FlowGraph:
         data: Any = None,
         muted: bool | None = None,
         class_name: str | None = None,
+        marks: Iterable[str] = (),
         **extra: Any,
     ) -> str:
         """Add an edge from `source` (its output `source_port`, or the node
@@ -356,6 +377,7 @@ class FlowGraph:
                     "data": data,
                     "muted": muted,
                     "className": class_name,
+                    "marks": list(marks) or None,
                     **extra,
                 },
             ),
@@ -576,6 +598,9 @@ def check_graph(graph: Mapping[str, Any]) -> list[dict[str, Any]]:
                 node=node_key,
                 port=port_row.get("id"),
             )
+        if node.get("status") is not None:
+            _kind_spec(vocabulary, "statuses", node["status"], problems, node=node_key)
+        _check_marks(vocabulary, node.get("marks"), problems, node=node_key)
         if node.get("parent") is not None:
             parents.append((node_key, str(node["parent"])))
     for node_key, parent in parents:
@@ -616,6 +641,7 @@ def check_graph(graph: Mapping[str, Any]) -> list[dict[str, Any]]:
             continue
         edge_keys.add(edge_key)
         _kind_spec(vocabulary, "edges", edge.get("kind"), problems, edge=edge_key)
+        _check_marks(vocabulary, edge.get("marks"), problems, edge=edge_key)
 
     seen: set[str] = set()
     for callout in graph.get("callouts") or []:
@@ -707,6 +733,29 @@ def _kind_spec(
         )
         return kinds["default"]
     return kinds[kind]
+
+
+def _check_marks(
+    vocabulary: Vocabulary,
+    marks: Iterable[str] | None,
+    problems: list[dict[str, Any]],
+    **where: Any,
+) -> None:
+    """An unknown mark, reported as the canvas reports it (and leaves it
+    out)."""
+    known = vocabulary["marks"]
+    for name in marks or []:
+        if name in known and name != "default":
+            continue
+        problems.append(
+            {
+                "problem": "unknown kind",
+                "section": "marks",
+                "kind": name,
+                **where,
+                "detail": f'no marks kind named "{name}"; left out',
+            },
+        )
 
 
 def _ports_of(node: Mapping[str, Any], shape: str) -> dict[str, set[str]]:

@@ -90,6 +90,8 @@ export function sizeVariables() {
     "--sf-label-right-width": `${label.right.width}px`,
     "--sf-label-right-gap": `${label.right.gap}px`,
     "--sf-container-collapsed-width": `${container.collapsedWidth}px`,
+    "--sf-chip-height": `${GEOMETRY.chips.height}px`,
+    "--sf-chip-gap": `${GEOMETRY.chips.gap}px`,
   };
 }
 

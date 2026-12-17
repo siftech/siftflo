@@ -98,7 +98,15 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
         port: row.id,
       });
     }
-    const data = { ...node, spec, shape, portSpecs, measures };
+    const data = {
+      ...node,
+      spec,
+      shape,
+      portSpecs,
+      measures,
+      statusSpec: statusSpec(vocabulary, node.status, problems, { node: id }),
+      markList: markSpecs(vocabulary, node.marks, problems, { node: id }),
+    };
     const flowNode = {
       id,
       type: shape === "glyph" ? "glyph" : shape === "container" ? "container" : "card",
@@ -201,6 +209,7 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
         measures,
         data: edge.data,  // the app's own, sent back in clickedEdge
         muted: Boolean(edge.muted),
+        markList: markSpecs(vocabulary, edge.marks, problems, { edge: id }),
       },
     };
     const classes = classesOf(edge);
@@ -212,6 +221,36 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
   markAlternatives(edges);
   liftEdgesInContainers(edges, nodes);
   return { nodes: parentsFirst(nodes), edges };
+}
+
+/** A node's status's spec (the default's, reporting an unknown one), or
+ * null for none. */
+function statusSpec(vocabulary, status, problems, where) {
+  if (status === undefined || status === null) {
+    return null;
+  }
+  return kindSpec(vocabulary, "statuses", status, problems, where);
+}
+
+/** A node's or edge's marks' specs, in the order given; an unknown one is
+ * reported and left out. */
+function markSpecs(vocabulary, marks, problems, where) {
+  const kinds = vocabulary.marks;
+  const found = [];
+  for (const name of marks || []) {
+    if (name in kinds && name !== "default") {
+      found.push({ name, ...kinds[name] });
+    } else {
+      problems.push({
+        problem: "unknown kind",
+        section: "marks",
+        kind: name,
+        ...where,
+        detail: `no marks kind named "${name}"; left out`,
+      });
+    }
+  }
+  return found;
 }
 
 /** A node's or edge's classes: the app's own (`className`), and siftflo's

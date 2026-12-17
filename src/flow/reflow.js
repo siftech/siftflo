@@ -94,8 +94,18 @@ export function labelBox(node, level, ring) {
 }
 
 /** The room a node takes where the app placed it: [left, top, width,
- * height], its glyph's label included (siftflo.reflow.node_room). */
+ * height], its glyph's label and its mark chips' row included
+ * (siftflo.reflow.node_room). */
 export function nodeRoom(node, level, ring) {
+  const [left, top, width, height] = boxWithLabel(node, level, ring);
+  if (!(node.markList || []).length) {
+    return [left, top, width, height];
+  }
+  const above = GEOMETRY.chips.height + GEOMETRY.chips.gap;
+  return [left, top - above, width, height + above];
+}
+
+function boxWithLabel(node, level, ring) {
   const [width, height] = nodeSize(node, level, ring);
   const position = node.position || { x: 0, y: 0 };
   const x = position.x || 0;

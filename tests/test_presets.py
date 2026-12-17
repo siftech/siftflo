@@ -13,6 +13,8 @@ FIELDS = {
     "ports": {"shape", "fill", "stroke", "size"},
     "edges": {"dash", "opacity", "mid", "end", "weight", "takesColor", "join"},
     "callouts": {"icon", "accent", "label"},
+    "statuses": {"icon", "label", "accent"},
+    "marks": {"label", "outline", "dash", "strike"},
 }
 CHOICES = {
     ("nodes", "shape"): {"card", "glyph", "container"},
@@ -23,6 +25,7 @@ CHOICES = {
     ("edges", "mid"): {"chevron"},
     ("edges", "end"): {"arrow", "bar", "circle"},
     ("edges", "join"): {"any"},
+    ("marks", "dash"): {"dashed"},
 }
 
 

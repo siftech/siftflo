@@ -40,6 +40,10 @@
       "judged": {"x": 15, "y": 14}
     }
   },
+  "chips": {
+    "height": 16,
+    "gap": 4
+  },
   "label": {
     "line": 14,
     "below": {"width": 130, "gap": 2},

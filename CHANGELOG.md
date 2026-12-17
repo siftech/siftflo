@@ -8,6 +8,29 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.6.0 (2026-12-17)
+
+### Added
+
+- A node's `status`, from a new vocabulary section, `statuses` (`icon`,
+  `label`, and an optional `accent`); the workflow preset has pending,
+  running, done, failed, blocked, and skipped. It shows as an icon in ink at
+  a card's or container's title row's right (a glyph's lower left), its word
+  at once on hover; `statusStyle` shows the `"icon"` (default), the
+  `"word"`, `"both"`, or `"none"`. Ink, because a card's border may already
+  be a confidence (round 11b). A card's `progress` (0 to 1), a line along
+  its title row's foot. Its spoken label is `labels`' `"status"`
+  ("Status: {label}").
+- Marks, from a new vocabulary section, `marks` (`label`, `outline`,
+  `dash`, `strike`): a node's `marks` show as chips with their words,
+  right-justified above it; an edge's as a halo beneath it (its words on
+  hover); `strike` draws a line through a card's title, an ✕ across an
+  edge. The level buttons rise above a marked node's chips.
+- Builders take `status=`, `progress=`, and `marks=` (`marks=` on edges
+  too); `check()` reports an unknown status (drawn as the default) and an
+  unknown mark (left out), as the canvas does. A marked node's room in a
+  reflow includes its chips.
+
 ## 0.5.0 (2026-12-17)
 
 ### Added

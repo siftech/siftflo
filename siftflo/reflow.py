@@ -44,8 +44,24 @@ def node_room(
     level: str | None = None,
     ring: float | None = None,
 ) -> Room:
-    """The room a node takes where the app placed it: its box at `level`,
-    and a glyph's label outside it, as (left, top, width, height)."""
+    """The room a node takes where the app placed it: its box at `level`, a
+    glyph's label outside it, and its marks' chips above it, as (left, top,
+    width, height). Chips are counted at the node's width (their words'
+    widths are the font's)."""
+    left, top, width, height = _box_with_label(node, vocabulary, level, ring)
+    known = vocabulary.get("marks", {})
+    if any(name in known and name != "default" for name in node.get("marks") or []):
+        above = geometry.GEOMETRY["chips"]["height"] + geometry.GEOMETRY["chips"]["gap"]
+        return left, top - above, width, height + above
+    return left, top, width, height
+
+
+def _box_with_label(
+    node: Mapping[str, Any],
+    vocabulary: Vocabulary,
+    level: str | None,
+    ring: float | None,
+) -> Room:
     width, height = geometry.node_size(node, vocabulary, level=level, ring=ring)
     position = node.get("position") or {"x": 0, "y": 0}
     x, y = position.get("x", 0), position.get("y", 0)

@@ -387,6 +387,157 @@
     opacity: 1;
   }
 
+  /* ------------------------------------------------------------ status */
+
+  /* A status: its icon in ink at a card's title row's right (its word at
+     once on hover), its word, or both; ink unless the app gives it an
+     accent, since a card's border may already be a confidence. */
+  .siftflo .sf-status {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .siftflo .sf-status-icon {
+    display: block;
+    flex: none;
+  }
+
+  .siftflo .sf-status-word {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--sf-ink);
+    white-space: nowrap;
+  }
+
+  /* A word alone sits in a quiet pill, so it doesn't read as the title. */
+  .siftflo .sf-status.sf-status-as-word {
+    padding: 0 7px;
+    border-radius: 8px;
+    line-height: 16px;
+    border: 1px solid var(--sf-line);
+    background: var(--sf-ground);
+  }
+
+  .siftflo .sf-status[data-word]:hover::after {
+    content: attr(data-word);
+    position: absolute;
+    right: calc(100% + 5px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--sf-ink);
+    color: var(--sf-card);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .siftflo .sf-spinning path {
+      transform-origin: 7px 7px;
+      animation: sf-spin 1.4s linear infinite;
+    }
+  }
+
+  @keyframes sf-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .siftflo .sf-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: color-mix(in srgb, var(--sf-accent) 16%, transparent);
+  }
+
+  .siftflo .sf-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--sf-accent);
+  }
+
+  /* A glyph's status: a small disc of the card's color at its lower left,
+     ringed in line, the icon inside (its word on hover, to its left). */
+  .siftflo .sf-glyph-status {
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    line-height: 0;
+    border-radius: 50%;
+    background: var(--sf-card);
+    box-shadow: 0 0 0 1px var(--sf-line);
+  }
+
+  /* ------------------------------------------------------------ marks */
+
+  .siftflo .sf-card {
+    position: relative;
+  }
+
+  .siftflo .sf-struck {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  /* A node's marks: chips with their words, right-justified above a card
+     (where its status sits), centered above a glyph. */
+  .siftflo .sf-mark-chips {
+    position: absolute;
+    right: 6px;
+    bottom: calc(100% + var(--sf-chip-gap));
+    display: flex;
+    gap: 4px;
+    pointer-events: none;
+  }
+
+  .siftflo .sf-glyph .sf-mark-chips {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .siftflo .sf-mark-chip {
+    box-sizing: border-box;
+    height: var(--sf-chip-height);
+    padding: 0 6px;
+    border-radius: 8px;
+    border: 1px solid var(--sf-line);
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: calc(var(--sf-chip-height) - 2px);
+    white-space: nowrap;
+    color: var(--sf-ink);
+    background: var(--sf-card);
+  }
+
+  .siftflo .sf-edge-mark {
+    fill: none;
+    stroke-opacity: 0.3;
+    stroke-linecap: round;
+  }
+
+  .siftflo .sf-edge-strike {
+    fill: none;
+    stroke: var(--sf-ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
   /* ------------------------------------------------------------ levels */
 
   /* A compact card is its title row alone. */

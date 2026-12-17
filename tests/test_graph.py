@@ -41,7 +41,14 @@ def test_the_preset_classes_carry_their_presets():
     assert WorkflowGraph.vocabulary == extend({}, WORKFLOW)
     assert ProvenanceGraph.vocabulary == extend({}, PROVENANCE)
     # The base knows the default kinds alone.
-    assert set(FlowGraph.vocabulary) == {"nodes", "ports", "edges", "callouts"}
+    assert set(FlowGraph.vocabulary) == {
+        "nodes",
+        "ports",
+        "edges",
+        "callouts",
+        "statuses",
+        "marks",
+    }
     assert all(kinds == {"default": {}} for kinds in FlowGraph.vocabulary.values())
 
 

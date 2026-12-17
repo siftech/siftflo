@@ -10,6 +10,7 @@ import { Port } from "./ports";
 import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, Icon } from "./marks";
 import { LevelControls } from "./levels";
+import { GlyphStatus, MarkChips } from "./status";
 import {
   PICTURE_GAP,
   PLATE,
@@ -64,6 +65,8 @@ function GlyphNode({ id, data, selected }) {
         x={width / 2 + corner + reach}
         y={height / 2 - corner - reach}
       />
+      <GlyphStatus status={data.status} spec={data.statusSpec} />
+      <MarkChips marks={data.markList} />
       <Label
         title={title}
         value={data.value}
@@ -222,6 +225,7 @@ export function GlyphLevel({ id, data, selected, children }) {
       onMouseLeave={() => setHovered(false)}
     >
       <LevelControls
+        marked={Boolean(data.markList && data.markList.length)}
         node={id}
         level="glyph"
         visible={hovered || selected}

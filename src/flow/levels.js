@@ -5,6 +5,7 @@
 
 import { createContext, useContext } from "react";
 import { NodeToolbar, Position } from "@xyflow/react";
+import { GEOMETRY } from "./geometry";
 import { fill, useLabels } from "./labels";
 
 export const LEVELS = ["full", "compact", "glyph"];
@@ -35,9 +36,10 @@ const MARKS = {
 
 /**
  * The level buttons, above a node's upper right, shown while it's hovered
- * or selected (round 5: never in the way of its title).
+ * or selected (round 5: never in the way of its title); above its mark
+ * chips, when it has some.
  */
-export function LevelControls({ node, level, visible, onHover }) {
+export function LevelControls({ node, level, visible, onHover, marked = false }) {
   const choose = useContext(LevelContext);
   const labels = useLabels();
   if (!choose) {
@@ -48,7 +50,7 @@ export function LevelControls({ node, level, visible, onHover }) {
       isVisible={visible}
       position={Position.Top}
       align="end"
-      offset={6}
+      offset={marked ? 6 + GEOMETRY.chips.height + GEOMETRY.chips.gap : 6}
       className="sf-levels nodrag nopan"
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}

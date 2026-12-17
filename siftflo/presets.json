@@ -25,6 +25,18 @@
       "default": {"icon": "directive", "accent": "muted"},
       "agent": {"icon": "work", "accent": "#2f8f8f"},
       "person": {"icon": "person", "accent": "#8e3fa0"}
+    },
+    "statuses": {
+      "default": {},
+      "pending": {"label": "pending"},
+      "running": {"label": "running"},
+      "done": {"label": "done"},
+      "failed": {"label": "failed"},
+      "blocked": {"label": "blocked"},
+      "skipped": {"label": "skipped"}
+    },
+    "marks": {
+      "default": {}
     }
   },
   "provenance": {
@@ -68,6 +80,12 @@
       "default": {"icon": "directive", "accent": "muted"},
       "agent": {"icon": "work", "accent": "#2f8f8f"},
       "person": {"icon": "person", "accent": "#8e3fa0"}
+    },
+    "statuses": {
+      "default": {}
+    },
+    "marks": {
+      "default": {}
     }
   }
 }

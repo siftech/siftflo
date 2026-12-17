@@ -128,6 +128,33 @@ switched off, filtered but kept), whole again while hovered or selected; a
 muted container mutes what's inside it. A `className` is added to a node's
 or edge's element, for what the vocabulary can't say.
 
+## Status and marks
+
+A node's `status` (from the vocabulary's `statuses`; the workflow preset has
+pending, running, done, failed, blocked, and skipped) shows as an icon in ink
+at a card's title row's right, or a glyph's lower left; its word shows at
+once on hover. Ink, because a card's border may already be a confidence: the
+icon's shape says the status, as a kind's icon says the kind. A status may
+have an `accent` if the app wants one. `statusStyle` shows the `"icon"`
+(default), the `"word"`, `"both"`, or `"none"`. A card's `progress` (0 to 1)
+is a line along its title row's foot.
+
+Marks set a node or edge apart without changing what it means (new,
+proposed, removed, added by a person): an app's own, in the vocabulary's
+`marks`, each with a `label` (its word), an `outline` (a color for its chip
+and edge halo, if the app wants one), `dash`, and `strike`. A node's `marks`
+show as chips with their words, right-justified above it, where its status
+sits; an edge's as a halo beneath it.
+
+```python
+class Audit(WorkflowGraph):
+    vocabulary = {"marks": {"new": {"label": "new"}, "removed": {"label": "removed", "strike": True}}}
+
+
+graph = Audit()
+graph.add_card("search", kind="task", status="running", progress=0.4, marks=["new"])
+```
+
 ## Sizes, for laying out
 
 siftflo places nothing: positions are the app's. To place nodes without
@@ -135,7 +162,8 @@ overlap before the browser draws them, `graph.node_size(id)` gives a node's
 width and height as drawn (at its level, or `level=`), and
 `graph.label_box(id)` the room a glyph's label takes outside it, from its
 center. A card's height is exact but for a note, which wraps up to three
-lines: a card with one is given its note's most. The measures live in
+lines: a card with one is given its note's most. Mark chips sit above a
+node, outside its size; reflow counts them as part of its room. The measures live in
 `geometry.json`, which the canvas reads too, and a browser test holds the
 two to within a pixel.
 
