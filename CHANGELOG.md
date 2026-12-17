@@ -8,6 +8,46 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.3.0 (2026-12-17)
+
+### Added
+
+- Graphs built in Python (`siftflo.graph`): `FlowGraph`, with the default
+  kinds alone, and `WorkflowGraph` and `ProvenanceGraph`, with siftflo's
+  presets. A subclass declares the kinds it adds or changes in its
+  `vocabulary` class attribute, merged over its parent's, down the chain
+  (an instance may add its own, too). Builders: `add_card`, `add_glyph`,
+  `add_container`, `add_edge`, and `add_callout`, each returning the new
+  id, with `row` and `badge` for a card's rows and a node's badge. They
+  take Python's names (`target_port`, `label_position`, `at=(x, y)`) and
+  write the canvas's. A kind of another shape is refused by the wrong
+  builder (`add_card(kind="value")`, where `value` is a glyph).
+- `FlowGraph.check()` (and `check_graph()` for a dict): the problems the
+  canvas would report, in its order and words, so a test can catch a bad
+  graph without a browser. A browser test holds the two to the same
+  answers.
+- `FlowGraph.to_plotly_json()`: a callback may return a graph as it is,
+  and Dash encodes it. `FlowGraph.from_dict()` reads the prop back (a
+  callback's State) to change and return.
+- A node's or edge's `data`: the app's own, which the canvas ignores and
+  sends back with the item's clicks (`clickedNode`, `doubleClickedNode`,
+  `clickedPort` with its node's, `clickedEdge`).
+- `labels`: the canvas's few words (the level buttons' names and spoken
+  labels, a note mark's), over its English.
+
+### Changed
+
+- **Breaking:** the graph is one prop, `graph`
+  (`{nodes, edges, callouts, vocabulary, preset}`), taken first:
+  `Flow(graph, id="flow")`, a `FlowGraph` or a dict of that shape. The
+  props `nodes`, `edges`, `callouts`, `preset`, and `vocabulary` are gone:
+  pass `Flow({"preset": "provenance", "nodes": ..., "edges": ...})`, or
+  build a `ProvenanceGraph`. Without a `preset`, the graph's vocabulary is
+  the whole of it (the graph classes send theirs merged already); 0.2.0
+  drew with the workflow preset by default.
+- `Flow` is now a thin class over the one Dash generates (which is
+  internal), so that it can take the graph first.
+
 ## 0.2.0 (2026-12-17)
 
 ### Added

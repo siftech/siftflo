@@ -5,6 +5,7 @@
 
 import { createContext, useContext } from "react";
 import { NodeToolbar, Position } from "@xyflow/react";
+import { fill, useLabels } from "./labels";
 
 export const LEVELS = ["full", "compact", "glyph"];
 
@@ -31,7 +32,6 @@ const MARKS = {
   compact: "M2.5 5h9v4h-9z",
   glyph: "M7 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6z",
 };
-const NAMES = { full: "Full", compact: "Compact", glyph: "Glyph" };
 
 /**
  * The level buttons, above a node's upper right, shown while it's hovered
@@ -39,6 +39,7 @@ const NAMES = { full: "Full", compact: "Compact", glyph: "Glyph" };
  */
 export function LevelControls({ node, level, visible, onHover }) {
   const choose = useContext(LevelContext);
+  const labels = useLabels();
   if (!choose) {
     return null;
   }
@@ -56,8 +57,8 @@ export function LevelControls({ node, level, visible, onHover }) {
         <button
           key={name}
           type="button"
-          title={NAMES[name]}
-          aria-label={`${NAMES[name]} detail`}
+          title={labels[name]}
+          aria-label={fill(labels.detail, { level: labels[name] })}
           aria-pressed={name === level}
           className={name === level ? "sf-level sf-level-on" : "sf-level"}
           onClick={(event) => {

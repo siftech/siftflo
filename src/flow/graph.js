@@ -189,7 +189,13 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       sourceHandle: sourcePort,
       targetHandle: targetPort,
       type: "siftflo",
-      data: { spec, color: edge.color, label: edge.label, measures },
+      data: {
+        spec,
+        color: edge.color,
+        label: edge.label,
+        measures,
+        data: edge.data,  // the app's own, sent back in clickedEdge
+      },
     });
   }
   markAlternatives(edges);

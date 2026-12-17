@@ -20,6 +20,7 @@ import SiftEdge from "./SiftEdge";
 import { CalloutLayer } from "./Callouts";
 import { buildGraph, checkCallouts } from "./graph";
 import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES } from "./geometry";
+import { DEFAULT_LABELS, LabelsContext } from "./labels";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
 import { resolveVocabulary } from "./vocabulary";
@@ -29,6 +30,7 @@ import { resolveVocabulary } from "./vocabulary";
 const NODE_TYPES = { card: CardNode, glyph: GlyphNode, container: ContainerNode };
 const EDGE_TYPES = { siftflo: SiftEdge };
 const NO_CALLOUTS = [];
+const NO_GRAPH = {};
 
 /** The page's color scheme, followed live, for colorMode "system". */
 function useSystemDark() {
@@ -147,8 +149,15 @@ export default function Canvas(props) {
   // Keyed by content, not identity: a re-render (each report Dash takes
   // back is one) may pass equal objects anew, and rebuilding the graph then
   // would drop the selection and any dragging.
+  // The graph is one prop, {nodes, edges, callouts, vocabulary, preset}.
+  const appGraph = props.graph || NO_GRAPH;
   const measuresKey = JSON.stringify(appMeasures || {});
-  const vocabularyKey = JSON.stringify(props.vocabulary || {});
+  const vocabularyKey = JSON.stringify(appGraph.vocabulary || {});
+  const labelsKey = JSON.stringify(props.labels || {});
+  const labels = useMemo(
+    () => ({ ...DEFAULT_LABELS, ...JSON.parse(labelsKey) }),
+    [labelsKey],
+  );
   const levelZoomKey = JSON.stringify(
     props.levelZoom === undefined ? DEFAULT_LEVEL_ZOOM : props.levelZoom,
   );
@@ -160,19 +169,19 @@ export default function Canvas(props) {
   const graph = useMemo(() => {
     const problems = [];
     const vocabulary = resolveVocabulary(
-      props.preset,
+      appGraph.preset,
       JSON.parse(vocabularyKey),
       problems,
     );
     const built = buildGraph(
-      props.nodes,
-      props.edges,
+      appGraph.nodes,
+      appGraph.edges,
       vocabulary,
       measures,
       problems,
     );
     const callouts = checkCallouts(
-      props.callouts || NO_CALLOUTS,
+      appGraph.callouts || NO_CALLOUTS,
       built.nodes,
       built.edges,
       vocabulary,
@@ -180,13 +189,30 @@ export default function Canvas(props) {
     );
     return { ...built, callouts, problems };
   }, [
-    props.nodes,
-    props.edges,
-    props.callouts,
-    props.preset,
+    appGraph.nodes,
+    appGraph.edges,
+    appGraph.callouts,
+    appGraph.preset,
     vocabularyKey,
     measures,
   ]);
+
+  // The app's own data on each node, sent back with its clicks (so a
+  // callback needn't look the node up again).
+  const appData = useMemo(() => {
+    const byId = new Map();
+    for (const node of graph.nodes) {
+      if (node.data.data !== undefined) {
+        byId.set(node.id, node.data.data);
+      }
+    }
+    return byId;
+  }, [graph]);
+  const withData = useCallback(
+    (event, id) =>
+      appData.has(id) ? { ...event, data: appData.get(id) } : event,
+    [appData],
+  );
 
   // Levels: zoom's (only its step, so panning doesn't redraw), and a
   // person's, which a node keeps.
@@ -224,8 +250,9 @@ export default function Canvas(props) {
 
   const now = () => Date.now();
   const onPortClick = useCallback(
-    (port) => report({ clickedPort: { ...port, time: now() } }),
-    [report],
+    (port) =>
+      report({ clickedPort: withData({ ...port, time: now() }, port.node) }),
+    [report, withData],
   );
   const chooseLevel = useCallback(
     (id, level) => {
@@ -235,16 +262,25 @@ export default function Canvas(props) {
     [report],
   );
   const onNodeClick = useCallback(
-    (_event, node) => report({ clickedNode: { id: node.id, time: now() } }),
-    [report],
+    (_event, node) =>
+      report({ clickedNode: withData({ id: node.id, time: now() }, node.id) }),
+    [report, withData],
   );
   const onNodeDoubleClick = useCallback(
     (_event, node) =>
-      report({ doubleClickedNode: { id: node.id, time: now() } }),
-    [report],
+      report({
+        doubleClickedNode: withData({ id: node.id, time: now() }, node.id),
+      }),
+    [report, withData],
   );
   const onEdgeClick = useCallback(
-    (_event, edge) => report({ clickedEdge: { id: edge.id, time: now() } }),
+    (_event, edge) => {
+      const clicked = { id: edge.id, time: now() };
+      if (edge.data && edge.data.data !== undefined) {
+        clicked.data = edge.data.data;
+      }
+      report({ clickedEdge: clicked });
+    },
     [report],
   );
   const onPaneClick = useCallback(
@@ -305,52 +341,54 @@ export default function Canvas(props) {
     frameClasses.push(className);
   }
   return (
-    <PortClickContext.Provider value={onPortClick}>
-      <LevelContext.Provider value={chooseLevel}>
-        <div id={props.id} className={frameClasses.join(" ")} style={frameStyle}>
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={NODE_TYPES}
-            edgeTypes={EDGE_TYPES}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onNodeClick={onNodeClick}
-            onNodeDoubleClick={onNodeDoubleClick}
-            onEdgeClick={onEdgeClick}
-            onPaneClick={onPaneClick}
-            onSelectionChange={onSelectionChange}
-            colorMode={dark ? "dark" : "light"}
-            fitView={props.fitView}
-            minZoom={props.minZoom}
-            maxZoom={props.maxZoom}
-            nodesDraggable={props.nodesDraggable}
-            nodesConnectable={false}
-            selectNodesOnDrag={props.selectOnDrag}
-            onlyRenderVisibleElements={props.onlyRenderVisible}
-            zoomOnDoubleClick={false}
-          >
-            {props.background ? (
-              <Background gap={20} size={1} color="var(--sf-dots)" />
-            ) : null}
-            {props.controls ? <Controls showInteractive={false} /> : null}
-            {props.minimap ? <MiniMap pannable zoomable /> : null}
-            {graph.callouts.length ? (
-              <CalloutLayer
-                callouts={graph.callouts}
-                mode={props.calloutMode}
-                edges={edges}
-                offsets={offsets}
-                opened={opened}
-                farOut={zoomLevel === "glyph"}
-                onMove={moveCallout}
-                onToggle={toggleCallout}
-                onClick={clickCallout}
-              />
-            ) : null}
-          </ReactFlow>
-        </div>
-      </LevelContext.Provider>
-    </PortClickContext.Provider>
+    <LabelsContext.Provider value={labels}>
+      <PortClickContext.Provider value={onPortClick}>
+        <LevelContext.Provider value={chooseLevel}>
+          <div id={props.id} className={frameClasses.join(" ")} style={frameStyle}>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={NODE_TYPES}
+              edgeTypes={EDGE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onNodeClick={onNodeClick}
+              onNodeDoubleClick={onNodeDoubleClick}
+              onEdgeClick={onEdgeClick}
+              onPaneClick={onPaneClick}
+              onSelectionChange={onSelectionChange}
+              colorMode={dark ? "dark" : "light"}
+              fitView={props.fitView}
+              minZoom={props.minZoom}
+              maxZoom={props.maxZoom}
+              nodesDraggable={props.nodesDraggable}
+              nodesConnectable={false}
+              selectNodesOnDrag={props.selectOnDrag}
+              onlyRenderVisibleElements={props.onlyRenderVisible}
+              zoomOnDoubleClick={false}
+            >
+              {props.background ? (
+                <Background gap={20} size={1} color="var(--sf-dots)" />
+              ) : null}
+              {props.controls ? <Controls showInteractive={false} /> : null}
+              {props.minimap ? <MiniMap pannable zoomable /> : null}
+              {graph.callouts.length ? (
+                <CalloutLayer
+                  callouts={graph.callouts}
+                  mode={props.calloutMode}
+                  edges={edges}
+                  offsets={offsets}
+                  opened={opened}
+                  farOut={zoomLevel === "glyph"}
+                  onMove={moveCallout}
+                  onToggle={toggleCallout}
+                  onClick={clickCallout}
+                />
+              ) : null}
+            </ReactFlow>
+          </div>
+        </LevelContext.Provider>
+      </PortClickContext.Provider>
+    </LabelsContext.Provider>
   );
 }

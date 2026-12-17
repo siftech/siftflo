@@ -100,11 +100,13 @@ def layout(**props):
     return html.Div(
         [
             Flow(
+                {
+                    "preset": "provenance",
+                    "nodes": nodes,
+                    "edges": edges,
+                    "callouts": callouts,
+                },
                 id="flow",
-                preset="provenance",
-                nodes=nodes,
-                edges=edges,
-                callouts=callouts,
                 style={"height": 640},
                 fitView=False,
                 **props,
@@ -238,11 +240,13 @@ def test_a_callout_on_nothing_is_reported(serve, page):
             html.Div(
                 [
                     Flow(
+                        {
+                            "preset": "provenance",
+                            "nodes": nodes,
+                            "edges": edges,
+                            "callouts": callouts,
+                        },
                         id="flow",
-                        preset="provenance",
-                        nodes=nodes,
-                        edges=edges,
-                        callouts=callouts,
                     ),
                     html.Pre(id="report"),
                 ],

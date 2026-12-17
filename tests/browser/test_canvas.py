@@ -67,13 +67,16 @@ def graph():
 def report_layout(**props):
     """A canvas and a <pre> showing whichever of its props changed last."""
     nodes, edges = graph()
+    shown = {
+        "preset": "provenance",
+        "nodes": props.pop("nodes", nodes),
+        "edges": props.pop("edges", edges),
+    }
     return html.Div(
         [
             Flow(
+                shown,
                 id="flow",
-                preset="provenance",
-                nodes=props.pop("nodes", nodes),
-                edges=props.pop("edges", edges),
                 style={"height": 600},
                 fitView=False,
                 **props,

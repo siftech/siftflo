@@ -1,17 +1,16 @@
 """siftflo: SIFT's flow canvas for Dash, on React Flow.
 
-    from siftflo import Flow
+    from siftflo import Flow, ProvenanceGraph
 
-    Flow(
-        id="flow",
-        preset="provenance",
-        nodes=[...],
-        edges=[...],
-    )
+    graph = ProvenanceGraph()
+    graph.add_glyph("rate", kind="value", title="energy rate", at=(60, 80))
+    ...
+    Flow(graph, id="flow")
 
-``Flow`` is generated from the JavaScript component's props when the bundle
-is built (``poetry run poe build``); a wheel from PyPI has it built in. The
-presets (``siftflo.presets``) need no build.
+``Flow`` is made from the class Dash generates from the JavaScript
+component's props when the bundle is built (``poetry run poe build``); a
+wheel from PyPI has it built in. The graphs (``siftflo.graph``) and presets
+(``siftflo.presets``) need no build.
 
 siftflo needs React 19: ask Dash for it before creating the app, as
 ``dash._dash_renderer._set_react_version(siftflo.REACT_VERSION)`` (or the
@@ -23,6 +22,15 @@ from __future__ import annotations
 from importlib import metadata as _metadata
 from typing import Any
 
+from siftflo.graph import (
+    FlowGraph,
+    ProvenanceGraph,
+    WorkflowGraph,
+    badge,
+    check_graph,
+    edge_id,
+    row,
+)
 from siftflo.presets import PRESETS, PROVENANCE, WORKFLOW, extend, preset
 
 try:
@@ -50,12 +58,19 @@ _css_dist: list[dict[str, Any]] = []
 
 __all__ = [
     "Flow",
+    "FlowGraph",
     "PRESETS",
     "PROVENANCE",
+    "ProvenanceGraph",
     "REACT_VERSION",
     "WORKFLOW",
+    "WorkflowGraph",
+    "badge",
+    "check_graph",
+    "edge_id",
     "extend",
     "preset",
+    "row",
 ]
 
 # The components, imported now, as Dash's component libraries do: importing
@@ -65,7 +80,7 @@ __all__ = [
 # without one still imports siftflo (for its presets), and asking for Flow
 # says what to run.
 try:
-    from siftflo._imports_ import Flow
+    from siftflo._imports_ import Flow as _GeneratedFlow
 except ImportError as _missing:
     _BUILD_PROBLEM = _missing
 
@@ -78,5 +93,9 @@ except ImportError as _missing:
         raise AttributeError(f"module 'siftflo' has no attribute {name!r}")
 
 else:
-    Flow._js_dist = _js_dist
-    Flow._css_dist = _css_dist
+    from siftflo.canvas import public_flow
+
+    # The public class takes the graph first: Flow(graph, id=...).
+    Flow = public_flow(_GeneratedFlow)
+    Flow._js_dist = _GeneratedFlow._js_dist = _js_dist
+    Flow._css_dist = _GeneratedFlow._css_dist = _css_dist

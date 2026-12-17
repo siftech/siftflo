@@ -4,21 +4,21 @@ import { ReactFlowProvider } from "@xyflow/react";
 import Canvas from "../flow/Canvas";
 
 /**
- * A flow canvas: nodes (cards and glyphs) and the edges between their
- * ports, drawn by kind from a vocabulary of node, port, and edge kinds (a
- * preset, extended by the app), on React Flow. Every click and selection is
- * reported as a prop; edges naming ports that don't exist are left out and
- * reported in `problems`.
+ * A flow canvas: a graph of nodes (cards, glyphs, and containers), the
+ * edges between their ports, and callouts, drawn by kind from the graph's
+ * vocabulary of node, port, edge, and callout kinds, on React Flow. Every
+ * click and selection is reported as a prop; what can't be drawn as given
+ * (an edge naming a port that doesn't exist, say) is left out and reported
+ * in `problems`. In Python, siftflo's `Flow` takes the graph first:
+ * `Flow(graph, id=...)`, a FlowGraph or a dict of the same shape.
  *
  * siftflo needs React 19: ask Dash for it before creating the app
  * (siftflo.REACT_VERSION).
  */
 export default function Flow({
   id,
-  nodes = [],
-  edges = [],
-  preset = "workflow",
-  vocabulary = {},
+  graph = {},
+  labels = {},
   measures = {},
   colorMode = "light",
   fitView = true,
@@ -31,7 +31,6 @@ export default function Flow({
   selectOnDrag = false,
   onlyRenderVisible = false,
   levelZoom = { compact: 0.55, glyph: 0.3 },
-  callouts = [],
   calloutMode = "shown",
   className,
   style,
@@ -51,10 +50,8 @@ export default function Flow({
     <ReactFlowProvider>
       <Canvas
         id={typeof id === "object" && id !== null ? JSON.stringify(id) : id}
-        nodes={nodes}
-        edges={edges}
-        preset={preset}
-        vocabulary={vocabulary}
+        graph={graph}
+        labels={labels}
         measures={measures}
         colorMode={colorMode}
         fitView={fitView}
@@ -67,7 +64,6 @@ export default function Flow({
         selectOnDrag={selectOnDrag}
         onlyRenderVisible={onlyRenderVisible}
         levelZoom={levelZoom}
-        callouts={callouts}
         calloutMode={calloutMode}
         className={className}
         style={style}
@@ -99,84 +95,123 @@ Flow.propTypes = {
   id: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
 
   /**
-   * The nodes. Each has an `id`; a `kind` from the vocabulary's nodes
-   * (which says its shape, family, and icon); a `position` ({x, y}: a
-   * card's top-left corner, a glyph's center); a `title`; for cards,
-   * `inputs` and `outputs` (rows, each a port) and a `note`; for glyphs, a
-   * `value` (the label's second line), an `image` (a picture's address),
-   * `labelPosition` ("below" or "right"), and a `stack` (how many alike,
-   * drawn as layers, the count added to the title). A `color` (a
-   * confidence's, say) rings a glyph and borders a card. A `badge` ({text,
-   * color, title}: a count of appraisals, say) sits at the upper right. A
-   * card's `level` ("full", "compact", or "glyph") fixes its detail, which
-   * zoom sets otherwise. A container (shape "container") holds the nodes
-   * naming it as their `parent`, whose positions are relative to it; its
-   * `width` and `height` are the app's, and its inputs and outputs are
-   * ports on its border, facing both ways. `shape`, `icon`, `picture`,
-   * `border`, and `width` override the kind's.
-   */
-  nodes: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      kind: PropTypes.string,
-      shape: PropTypes.oneOf(["card", "glyph", "container"]),
-      position: PropTypes.shape({
-        x: PropTypes.number,
-        y: PropTypes.number,
-      }),
-      title: PropTypes.string,
-      value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      inputs: PropTypes.arrayOf(portRow),
-      outputs: PropTypes.arrayOf(portRow),
-      note: PropTypes.string,
-      image: PropTypes.string,
-      icon: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-      picture: PropTypes.oneOf(["round", "square"]),
-      border: PropTypes.oneOf(["solid", "dashed"]),
-      width: PropTypes.number,
-      labelPosition: PropTypes.oneOf(["below", "right"]),
-      color: dataColor,
-      stack: PropTypes.number,
-      badge: PropTypes.shape({
-        text: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-        color: PropTypes.string,
-        title: PropTypes.string,
-      }),
-      level: PropTypes.oneOf(["full", "compact", "glyph"]),
-      parent: PropTypes.string,
-      height: PropTypes.number,
-    }),
-  ),
-
-  /**
-   * The edges. Each has a `source` and a `target` (node ids), and may name
-   * a `sourcePort` (an output's id; "out", the node itself, by default)
-   * and a `targetPort` (an input's id; "in" by default), a `kind` from the
+   * The graph: {nodes, edges, callouts, vocabulary, preset}, as siftflo's
+   * Python graph classes (FlowGraph and its subclasses) write it.
+   *
+   * `nodes`: each has an `id`; a `kind` from the vocabulary's nodes (which
+   * says its shape, family, and icon); a `position` ({x, y}: a card's
+   * top-left corner, a glyph's center); a `title`; for cards, `inputs` and
+   * `outputs` (rows, each a port: {id, label, value, kind}) and a `note`;
+   * for glyphs, a `value` (the label's second line), an `image` (a
+   * picture's address), `labelPosition` ("below" or "right"), and a
+   * `stack` (how many alike, drawn as layers, the count added to the
+   * title). A `color` (a confidence's, say) rings a glyph and borders a
+   * card. A `badge` ({text, color, title}: a count of appraisals, say) sits
+   * at the upper right. A card's `level` ("full", "compact", or "glyph")
+   * fixes its detail, which zoom sets otherwise. A container (shape
+   * "container") holds the nodes naming it as their `parent`, whose
+   * positions are relative to it; its `width` and `height` are the app's,
+   * and its inputs and outputs are ports on its border, facing both ways.
+   * `shape`, `icon`, `picture`, `border`, and `width` override the kind's.
+   * `data` is the app's own: the canvas ignores it and sends it back with
+   * the node's clicks.
+   *
+   * `edges`: each has a `source` and a `target` (node ids), and may name a
+   * `sourcePort` (an output's id; "out", the node itself, by default) and a
+   * `targetPort` (an input's id; "in" by default), a `kind` from the
    * vocabulary's edges, a `color` (one, or [from, to], used only when the
-   * kind takes color), a `label`, and an `id`.
+   * kind takes color), a `label`, an `id` (by default
+   * "source:sourcePort->target:targetPort"), and `data`, the app's own.
+   *
+   * `callouts`: notes on the canvas, each {id, text, anchor, kind, author,
+   * offset, hidden}: `anchor` is {"node": id}, {"node": id, "port": id}, or
+   * {"edge": id}; `kind` is from the vocabulary's callouts (its icon and
+   * accent); `offset` ({x, y}) places it from its anchor (where a person
+   * dragged it, as `movedCallout` reported); `hidden` shows it as a mark.
+   *
+   * `vocabulary`: {"nodes": {...}, "ports": {...}, "edges": {...},
+   * "callouts": {...}}, each kind a spec (see siftflo.presets). `preset`
+   * ("workflow" or "provenance"), if given, is merged under it; without
+   * one, the vocabulary is the whole of it, as the graph classes send it.
    */
-  edges: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string,
-      source: PropTypes.string.isRequired,
-      target: PropTypes.string.isRequired,
-      sourcePort: PropTypes.string,
-      targetPort: PropTypes.string,
-      kind: PropTypes.string,
-      color: dataColor,
-      label: PropTypes.string,
-    }),
-  ),
-
-  /** The vocabulary to start from: "workflow" or "provenance". */
-  preset: PropTypes.string,
+  graph: PropTypes.shape({
+    nodes: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.string.isRequired,
+        kind: PropTypes.string,
+        shape: PropTypes.oneOf(["card", "glyph", "container"]),
+        position: PropTypes.shape({
+          x: PropTypes.number,
+          y: PropTypes.number,
+        }),
+        title: PropTypes.string,
+        value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        inputs: PropTypes.arrayOf(portRow),
+        outputs: PropTypes.arrayOf(portRow),
+        note: PropTypes.string,
+        image: PropTypes.string,
+        icon: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+        picture: PropTypes.oneOf(["round", "square"]),
+        border: PropTypes.oneOf(["solid", "dashed"]),
+        width: PropTypes.number,
+        labelPosition: PropTypes.oneOf(["below", "right"]),
+        color: dataColor,
+        stack: PropTypes.number,
+        badge: PropTypes.shape({
+          text: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+          color: PropTypes.string,
+          title: PropTypes.string,
+        }),
+        level: PropTypes.oneOf(["full", "compact", "glyph"]),
+        parent: PropTypes.string,
+        height: PropTypes.number,
+        data: PropTypes.any,
+      }),
+    ),
+    edges: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.string,
+        source: PropTypes.string.isRequired,
+        target: PropTypes.string.isRequired,
+        sourcePort: PropTypes.string,
+        targetPort: PropTypes.string,
+        kind: PropTypes.string,
+        color: dataColor,
+        label: PropTypes.string,
+        data: PropTypes.any,
+      }),
+    ),
+    callouts: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.string.isRequired,
+        text: PropTypes.string.isRequired,
+        anchor: PropTypes.shape({
+          node: PropTypes.string,
+          port: PropTypes.string,
+          edge: PropTypes.string,
+        }).isRequired,
+        kind: PropTypes.string,
+        author: PropTypes.string,
+        offset: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
+        hidden: PropTypes.bool,
+      }),
+    ),
+    vocabulary: PropTypes.object,
+    preset: PropTypes.string,
+  }),
 
   /**
-   * The app's own kinds, over the preset's: {"nodes": {...}, "ports":
-   * {...}, "edges": {...}}, each kind a spec merged over the preset's kind
-   * of that name (null removes it). See siftflo.presets.
+   * The canvas's words, over its English: {"full", "compact", "glyph"}
+   * (the level buttons' names), "detail" ("{level} detail", their spoken
+   * labels), and "note" ("Note: {text}", a note mark's).
    */
-  vocabulary: PropTypes.object,
+  labels: PropTypes.shape({
+    full: PropTypes.string,
+    compact: PropTypes.string,
+    glyph: PropTypes.string,
+    detail: PropTypes.string,
+    note: PropTypes.string,
+  }),
 
   /**
    * Widths, as multiples of their 1x: {"ring": 1.5, "edge": 2.0} (the
@@ -231,29 +266,6 @@ Flow.propTypes = {
   ]),
 
   /**
-   * Notes on the canvas, each {id, text, anchor, kind, author, offset,
-   * hidden}: `anchor` is {"node": id}, {"node": id, "port": id}, or
-   * {"edge": id}; `kind` is from the vocabulary's callouts (its icon and
-   * accent); `offset` ({x, y}) places it from its anchor (where a person
-   * dragged it, as `movedCallout` reported); `hidden` shows it as a mark.
-   */
-  callouts: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      text: PropTypes.string.isRequired,
-      anchor: PropTypes.shape({
-        node: PropTypes.string,
-        port: PropTypes.string,
-        edge: PropTypes.string,
-      }).isRequired,
-      kind: PropTypes.string,
-      author: PropTypes.string,
-      offset: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
-      hidden: PropTypes.bool,
-    }),
-  ),
-
-  /**
    * How callouts show: "shown" (open), "hidden" (a note mark at each
    * anchor; a click opens one), "hover" (marks; hovering opens one), or
    * "list" (numbered marks, the notes listed at the canvas's edge).
@@ -266,16 +278,19 @@ Flow.propTypes = {
   /** CSS on the frame (its height, say: 480 px by default). */
   style: PropTypes.object,
 
-  /** The node last clicked: {id, time}. */
+  /** The node last clicked: {id, time}, and its `data` if it has any. */
   clickedNode: PropTypes.object,
 
-  /** The node last double-clicked: {id, time}. */
+  /** The node last double-clicked: {id, time}, and its `data`. */
   doubleClickedNode: PropTypes.object,
 
-  /** The edge last clicked: {id, time}. */
+  /** The edge last clicked: {id, time}, and its `data`. */
   clickedEdge: PropTypes.object,
 
-  /** The port last clicked: {node, port, side ("in" or "out"), time}. */
+  /**
+   * The port last clicked: {node, port, side ("in" or "out"), time}, and
+   * its node's `data`.
+   */
   clickedPort: PropTypes.object,
 
   /** Where the empty canvas was last clicked, in the nodes' coordinates: {x, y, time}. */
@@ -299,7 +314,8 @@ Flow.propTypes = {
   /**
    * What siftflo couldn't draw as given, each {problem, detail, ...}: an
    * edge to a missing node or port (left out), a duplicate id (the second
-   * left out), an unknown kind or preset (drawn with the default).
+   * left out), an unknown kind or preset (drawn with the default). A
+   * FlowGraph's check() gives the same list in Python.
    */
   problems: PropTypes.arrayOf(PropTypes.object),
 

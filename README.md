@@ -33,37 +33,31 @@ import dash
 from dash import Input, Output, html
 
 import siftflo
-from siftflo import Flow
+from siftflo import Flow, ProvenanceGraph, row
 
 dash._dash_renderer._set_react_version(siftflo.REACT_VERSION)  # or REACT_VERSION=19.2.4
 app = dash.Dash(__name__)
 
+graph = ProvenanceGraph()
+rate = graph.add_glyph(
+    "rate",
+    kind="value",
+    title="energy rate",
+    at=(60, 80),  # a glyph's center
+    value="0.142 USD/kWh",
+)
+graph.add_card(
+    "claim",
+    kind="claim",
+    title="Payback ≤ 10 yr",
+    at=(240, 50),  # a card's top-left corner
+    inputs=[row("supports", "the rate", kind="supports")],
+)
+graph.add_edge(rate, "claim", target_port="supports")
+
 app.layout = html.Div(
     [
-        Flow(
-            id="flow",
-            preset="provenance",
-            nodes=[
-                {
-                    "id": "rate",
-                    "kind": "value",
-                    "position": {"x": 60, "y": 80},  # a glyph's center
-                    "title": "energy rate",
-                    "value": "0.142 USD/kWh",
-                },
-                {
-                    "id": "claim",
-                    "kind": "claim",
-                    "position": {"x": 240, "y": 50},  # a card's top-left corner
-                    "title": "Payback ≤ 10 yr",
-                    "inputs": [
-                        {"id": "supports", "value": "the rate", "kind": "supports"},
-                    ],
-                },
-            ],
-            edges=[{"source": "rate", "target": "claim", "targetPort": "supports"}],
-            style={"height": 500},
-        ),
+        Flow(graph, id="flow", style={"height": 500}),
         html.Pre(id="clicked"),
     ],
 )
@@ -74,10 +68,28 @@ def show(port):
     return f"{port}"
 ```
 
+## Graphs
+
+A graph class stands for a vocabulary of kinds, as networkx has its kinds of
+graph: `FlowGraph` knows only the default kinds, `WorkflowGraph` and
+`ProvenanceGraph` siftflo's presets. Builders add to it, each returning the
+new id: `add_card`, `add_glyph`, `add_container`, `add_edge`, and
+`add_callout`, with `row` for a card's rows and `badge` for a node's badge.
+They take Python's names (`target_port`, `label_position`, `at=(x, y)`) and
+write the canvas's (`targetPort`, `labelPosition`, `position`).
+
+`graph.check()` lists what the canvas would report in its `problems`, in the
+same words, so a test catches a bad graph without a browser. A callback may
+return a graph as it is (Dash encodes it), and `FlowGraph.from_dict()` reads
+the `graph` prop back from a callback's State. `Flow` also takes a dict of
+the prop's shape, `{nodes, edges, callouts, vocabulary, preset}`, for
+graphs written by hand.
+
 ## Nodes and edges
 
 A **node** has an `id`, a `kind` (from the vocabulary: its shape, family, and
-icon), a `position`, and a `title`.
+icon), a `position`, and a `title`. Its `data` is the app's own: the canvas
+ignores it and sends it back with the node's clicks.
 
 - A **card** may have `inputs` and `outputs`: rows, each `{"id", "label",
   "value", "kind"}`, its port on the card's left edge (inputs) or right
@@ -93,8 +105,8 @@ icon), a `position`, and a `title`.
 Every node also has two ports of its own, `in` and `out` (a glyph's sides, a
 card's title row). An **edge** has a `source` and a `target`, and may name a
 `sourcePort` (an output; `out` by default) and a `targetPort` (an input; `in`
-by default), a `kind`, a `color` (one, or `[from, to]` to fade between), and
-a `label`. An edge naming a node or port that doesn't exist is left out and
+by default), a `kind`, a `color` (one, or `[from, to]` to fade between), a
+`label`, and `data`. An edge naming a node or port that doesn't exist is left out and
 reported in `problems`, as are duplicate ids and unknown kinds.
 
 ## Levels, containers, stacks, and badges
@@ -115,19 +127,14 @@ A glyph's `stack` draws a few alike as layers; a node's `badge`
 Notes on the canvas, anchored to a node, a port, or an edge:
 
 ```python
-Flow(
-    ...,
-    callouts=[
-        {
-            "id": "rate-note",
-            "kind": "agent",  # the vocabulary's: an icon and an accent
-            "author": "Task agent",
-            "text": "Read from the tariff's 2026 schedule.",
-            "anchor": {"node": "rate"},  # or {"edge": id}, {"node": id, "port": id}
-        },
-    ],
-    calloutMode="shown",  # or "hidden" (marks), "hover", "list"
+graph.add_callout(
+    "rate-note",
+    "Read from the tariff's 2026 schedule.",
+    on="rate",  # a node; or ("claim", "supports"), a port; or an edge's id
+    kind="agent",  # the vocabulary's: an icon and an accent
+    author="Task agent",
 )
+Flow(graph, id="flow", calloutMode="shown")  # or "hidden" (marks), "hover", "list"
 ```
 
 A callout is drawn beside a rule, with a leader to its anchor. Dragged, it
@@ -143,14 +150,21 @@ argument's bearing by shape; edges that carry no confidence left
 uncolored). Extend one with the app's own kinds:
 
 ```python
-from siftflo import Flow, PROVENANCE, extend
+from siftflo import PROVENANCE, ProvenanceGraph, extend
 
-vocabulary = {
+ours = {
     "ports": {"weighs": {"shape": "diamond", "fill": "muted"}},
     "edges": {"cites": {"dash": "dotted", "takesColor": False}},
 }
-Flow(preset="provenance", vocabulary=vocabulary)  # merged in the browser
-mine = extend(PROVENANCE, vocabulary)  # the same merge, in Python
+
+
+class RatesGraph(ProvenanceGraph):
+    """Our kinds, merged over the provenance preset's, down the chain."""
+
+    vocabulary = ours
+
+
+assert RatesGraph.vocabulary == extend(PROVENANCE, ours)  # the whole, merged
 ```
 
 Every field a kind may set is in `siftflo.presets`' docstring. Ring and edge
@@ -163,7 +177,8 @@ Each is a prop a callback reads: `clickedNode`, `doubleClickedNode`,
 `clickedEdge`, `clickedPort` (`{node, port, side}`), `clickedPane` (where,
 in the graph's coordinates), `selectedNodes`, `selectedEdges`,
 `changedLevel`, `clickedCallout`, `movedCallout`, and `problems`. Clicks
-carry a `time`, so clicking the same thing twice is two events.
+carry a `time`, so clicking the same thing twice is two events, and the
+clicked item's `data` (a port's, its node's).
 
 ## Theming
 
@@ -171,7 +186,9 @@ The look is CSS variables on the frame (`.siftflo`): `--sf-ink`,
 `--sf-muted`, `--sf-line`, `--sf-edge`, `--sf-ground`, `--sf-card`,
 `--sf-glyph`, `--sf-selection`, `--sf-font`, and others, light and dark.
 siftflo's styles sit in a CSS cascade layer after React Flow's, so an app's
-own CSS overrides them without fighting specificity.
+own CSS overrides them without fighting specificity. The canvas's few words
+(the level buttons' names, a note mark's spoken label) are `labels`, over
+its English: `labels={"compact": "Kompakt", "detail": "Detail: {level}"}`.
 
 ## Development
 

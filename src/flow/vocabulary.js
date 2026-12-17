@@ -36,9 +36,14 @@ export function extend(preset, overrides) {
 
 /**
  * The vocabulary a canvas draws with: the named preset (or the workflow one,
- * reporting an unknown name) extended by the app's own.
+ * reporting an unknown name) extended by the app's own. With no preset
+ * named, the app's vocabulary is the whole of it, as siftflo's Python graph
+ * classes send theirs, merged already.
  */
 export function resolveVocabulary(presetName, overrides, problems) {
+  if (presetName === undefined || presetName === null) {
+    return extend({}, overrides);
+  }
   let preset = PRESETS[presetName];
   if (!preset) {
     problems.push({

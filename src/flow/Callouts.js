@@ -17,6 +17,7 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import { curve } from "./SiftEdge";
+import { fill, useLabels } from "./labels";
 import { Icon } from "./marks";
 import { colorOf } from "./vocabulary";
 
@@ -227,6 +228,7 @@ const OpenCallout = memo(function OpenCallout({
 
 /** A hidden callout's mark: a small note, or its number in the list mode. */
 function Mark({ callout, at, number, onToggle, onHover }) {
+  const labels = useLabels();
   const spec = callout.spec || {};
   const accent = colorOf(spec.accent ?? "muted", null, "var(--sf-muted)");
   return (
@@ -236,7 +238,7 @@ function Mark({ callout, at, number, onToggle, onHover }) {
       data-callout={callout.id}
       style={{ left: at.x, top: at.y, "--sf-accent": accent }}
       title={number ? undefined : callout.text}
-      aria-label={`Note: ${callout.text}`}
+      aria-label={fill(labels.note, { text: callout.text })}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
