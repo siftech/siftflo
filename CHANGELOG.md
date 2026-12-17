@@ -37,6 +37,11 @@ break things, so such entries start with **Breaking:** and say what to change.
   canvas's edge with numbered marks; `clickedCallout`. Callout kinds (an
   icon, an accent) are a new vocabulary section, `callouts`.
 - Problems also report a missing parent and a callout anchored to nothing.
+- siftflo's logo (`docs/assets`): a card taking three inputs, its edge
+  plugging into the i's dot, ringed in teal; light, dark, and one-color,
+  a square mark (an s card plugged into an f glyph), and a social card.
+  The README's header shows it, with badges that read nothing from PyPI
+  before siftflo is there.
 
 ## 0.1.0 (2026-12-17)
 

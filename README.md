@@ -1,9 +1,13 @@
-<h1 align="center">siftflo</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/siftech/siftflo/main/docs/assets/siftflo-logo-dark.png">
+    <img alt="siftflo" src="https://raw.githubusercontent.com/siftech/siftflo/main/docs/assets/siftflo-logo-light.png" width="420">
+  </picture>
+</h1>
 
 <p align="center">
   <a href="https://github.com/siftech/siftflo/actions/workflows/check.yml"><img alt="Check" src="https://github.com/siftech/siftflo/actions/workflows/check.yml/badge.svg"></a>
-  <a href="https://pypi.org/project/siftflo/"><img alt="PyPI" src="https://img.shields.io/pypi/v/siftflo"></a>
-  <a href="https://pypi.org/project/siftflo/"><img alt="Python" src="https://img.shields.io/pypi/pyversions/siftflo"></a>
+  <a href="https://github.com/siftech/siftflo/blob/main/pyproject.toml"><img alt="Python" src="https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fsiftech%2Fsiftflo%2Fmain%2Fpyproject.toml"></a>
   <a href="https://github.com/siftech/siftflo/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/github/license/siftech/siftflo"></a>
   <a href="https://github.com/psf/black"><img alt="Code style: black" src="https://img.shields.io/badge/code%20style-black-000000.svg"></a>
   <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
