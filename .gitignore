@@ -1,0 +1,19 @@
+# JavaScript: installed from the lock file, and the built bundle (it ships
+# in the wheel, built from the tag in CI, never committed).
+node_modules/
+siftflo/*.js
+siftflo/*.js.map
+siftflo/*.LICENSE.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
