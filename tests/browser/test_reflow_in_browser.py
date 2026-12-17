@@ -170,12 +170,12 @@ def test_an_app_s_new_level_wins_over_a_person_s(serve, page):
     page.wait_for_selector('.react-flow__node[data-id="t1"] .sf-container')
     # ...then each new level the app sends wins, and each choice a person
     # makes between them holds until the app's level changes again.
-    page.get_by_label("full").check()
+    page.get_by_role("radio", name="full", exact=True).check()
     page.wait_for_selector('.react-flow__node[data-id="t1"] .sf-container')
     page.locator('.react-flow__node[data-id="t1"] .sf-container-title').dblclick()
     page.wait_for_selector('.react-flow__node[data-id="t1"] .sf-compact')
-    page.get_by_label("compact").check()
+    page.get_by_role("radio", name="compact", exact=True).check()
     page.wait_for_selector('.react-flow__node[data-id="t1"] .sf-compact')
-    page.get_by_label("full").check()
+    page.get_by_role("radio", name="full", exact=True).check()
     page.wait_for_selector('.react-flow__node[data-id="t1"] .sf-container')
     assert page.errors == []

@@ -196,7 +196,7 @@ def test_labels_show_always_on_hover_or_never(serve, page):
     shown = {text: state for text, state in visible(page, ".sf-edge-label")}
     assert set(shown.values()) == {"visible"}
 
-    page.get_by_label("hover").check()
+    page.get_by_role("radio", name="hover", exact=True).check()
     page.mouse.move(5, 5)
     page.wait_for_function(
         "getComputedStyle(document.querySelector('.sf-edge-label')).visibility"
@@ -211,7 +211,7 @@ def test_labels_show_always_on_hover_or_never(serve, page):
     page.wait_for_timeout(200)
     assert {state for _, state in visible(page, ".sf-border-label")} == {"visible"}
 
-    page.get_by_label("off").check()
+    page.get_by_role("radio", name="off", exact=True).check()
     page.wait_for_timeout(200)
     assert {state for _, state in visible(page, ".sf-edge-label")} == {"hidden"}
     assert page.errors == []
