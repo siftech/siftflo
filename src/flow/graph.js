@@ -2,9 +2,10 @@
 //
 // Every node declares its ports, and an edge naming one that doesn't exist
 // is left out and reported (dash-flows sent large graphs into a React update
-// loop on such edges). Duplicate ids and unknown kinds are reported too.
+// loop on such edges). Duplicate ids, unknown kinds, a missing parent, and a
+// callout anchored to nothing are reported too.
 
-import { glyphExtent } from "./geometry";
+import { glyphExtent, STACK_STEP } from "./geometry";
 import { kindSpec } from "./vocabulary";
 
 // Every node has these two ports besides its rows: edges into and out of
@@ -12,24 +13,64 @@ import { kindSpec } from "./vocabulary";
 export const NODE_IN = "in";
 export const NODE_OUT = "out";
 
-/** A node's ports: the ids edges may arrive at, and leave from. */
-export function portsOf(node) {
+/** A node's shape: its own, else its kind's ("card", "glyph", "container"). */
+export function shapeOf(node, spec) {
+  return node.shape || spec.shape || "card";
+}
+
+/**
+ * A node's ports: the ids edges may arrive at, and leave from. A
+ * container's border ports face both ways: an input is arrived at from
+ * outside and left from inside; an output, arrived at from inside and left
+ * from outside.
+ */
+export function portsOf(node, shape) {
   const inputs = (node.inputs || []).map((row) => row.id);
   const outputs = (node.outputs || []).map((row) => row.id);
+  if (shape === "container") {
+    return {
+      target: new Set([NODE_IN, ...inputs, ...outputs]),
+      source: new Set([NODE_OUT, ...outputs, ...inputs]),
+    };
+  }
   return {
     target: new Set([NODE_IN, ...inputs]),
     source: new Set([NODE_OUT, ...outputs]),
   };
 }
 
+/** Parents before their children, as React Flow needs; order kept otherwise. */
+function parentsFirst(nodes) {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const placed = new Set();
+  const ordered = [];
+  const place = (node, seen) => {
+    if (placed.has(node.id) || seen.has(node.id)) {
+      return;  // placed already, or a cycle (reported by the caller)
+    }
+    seen.add(node.id);
+    const parent = node.parentId && byId.get(node.parentId);
+    if (parent) {
+      place(parent, seen);
+    }
+    placed.add(node.id);
+    ordered.push(node);
+  };
+  for (const node of nodes) {
+    place(node, new Set());
+  }
+  return ordered;
+}
+
 /**
- * React Flow's nodes and edges for the app's, and the problems found:
- * {nodes, edges, problems}. `measures` sizes glyphs, whose box reaches their
- * ring's outer edge so their edges stop there.
+ * React Flow's nodes and edges for the app's: {nodes, edges}, with what
+ * can't be drawn as given pushed onto `problems`. `measures` sizes glyphs,
+ * whose box reaches their ring's outer edge so their edges stop there.
  */
 export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
   const nodes = [];
   const ports = new Map();
+  const shapes = new Map();
   for (const node of appNodes || []) {
     if (!node || node.id === undefined || node.id === null) {
       problems.push({ problem: "node without an id", detail: "left out" });
@@ -47,8 +88,9 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
     const spec = kindSpec(vocabulary, "nodes", node.kind, problems, {
       node: id,
     });
-    const shape = node.shape || spec.shape || "card";
-    ports.set(id, portsOf(node));
+    const shape = shapeOf(node, spec);
+    ports.set(id, portsOf(node, shape));
+    shapes.set(id, shape);
     const portSpecs = {};
     for (const row of [...(node.inputs || []), ...(node.outputs || [])]) {
       portSpecs[row.id] = kindSpec(vocabulary, "ports", row.kind, problems, {
@@ -56,29 +98,58 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
         port: row.id,
       });
     }
-    const data = { ...node, spec, portSpecs, measures };
+    const data = { ...node, spec, shape, portSpecs, measures };
     const flowNode = {
       id,
-      type: shape === "glyph" ? "glyph" : "card",
+      type: shape === "glyph" ? "glyph" : shape === "container" ? "container" : "card",
       position: node.position || { x: 0, y: 0 },
       data,
     };
+    if (shape === "container") {
+      // A container's size is the app's: its children are laid out in it.
+      flowNode.style = {
+        width: node.width || spec.width || 420,
+        height: node.height || 260,
+      };
+    }
     if (shape === "glyph") {
-      // The box is the glyph out to its ring, centered on the node's
-      // position, so a layout computed in Python places glyphs by center.
+      // The box is the glyph out to its ring (and its stack), centered on
+      // the node's position, so a layout computed in Python places glyphs
+      // by center.
       const extent = glyphExtent(
         spec.family || "known",
         Boolean(node.image),
         Boolean(node.color),
         measures.ring,
       );
-      flowNode.position = {
-        x: flowNode.position.x - extent.x,
-        y: flowNode.position.y - extent.y,
-      };
+      const layers = stackLayers(node.stack);
       data.extent = extent;
+      data.layers = layers;
+      const reach = layers * STACK_STEP;
+      flowNode.position = {
+        x: flowNode.position.x - extent.x - reach,
+        y: flowNode.position.y - extent.y - reach,
+      };
+    }
+    if (node.parent !== undefined && node.parent !== null) {
+      flowNode.parentId = String(node.parent);
     }
     nodes.push(flowNode);
+  }
+  // A parent must exist and be a container, or the child is drawn on its own.
+  for (const node of nodes) {
+    if (node.parentId === undefined) {
+      continue;
+    }
+    if (shapes.get(node.parentId) !== "container") {
+      problems.push({
+        problem: "missing parent",
+        node: node.id,
+        parent: node.parentId,
+        detail: `no container "${node.parentId}"; drawn on its own`,
+      });
+      delete node.parentId;
+    }
   }
 
   const edges = [];
@@ -121,7 +192,50 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       data: { spec, color: edge.color, label: edge.label, measures },
     });
   }
-  return { nodes, edges };
+  markAlternatives(edges);
+  liftEdgesInContainers(edges, nodes);
+  return { nodes: parentsFirst(nodes), edges };
+}
+
+/** How many layers a stack of `count` draws behind its front: two at most. */
+export function stackLayers(count) {
+  const number = Number(count) || 0;
+  return number > 1 ? Math.min(number - 1, 2) : 0;
+}
+
+/**
+ * Edges of a kind joining as "any one of these" (`join: "any"`) that
+ * arrive at the same port, two or more: the first draws the arc across
+ * them all ("or", as feature models draw it).
+ */
+function markAlternatives(edges) {
+  const groups = new Map();
+  for (const edge of edges) {
+    if (edge.data.spec.join !== "any") {
+      continue;
+    }
+    const key = `${edge.target}\u0000${edge.targetHandle}`;
+    groups.set(key, [...(groups.get(key) || []), edge]);
+  }
+  for (const group of groups.values()) {
+    if (group.length > 1) {
+      group[0].data = { ...group[0].data, orArc: true };
+    }
+  }
+}
+
+/**
+ * Edges between a container's children (or from its border to them) are
+ * drawn above the container, which would otherwise cover them: edges sit
+ * beneath nodes, and a container is a node.
+ */
+function liftEdgesInContainers(edges, nodes) {
+  const parentOf = new Map(nodes.map((node) => [node.id, node.parentId]));
+  for (const edge of edges) {
+    if (parentOf.get(edge.source) || parentOf.get(edge.target)) {
+      edge.zIndex = 1;
+    }
+  }
 }
 
 /** What an edge names that doesn't exist, or null when both ends do. */
@@ -150,4 +264,45 @@ function missingEnd(ports, source, sourcePort, target, targetPort) {
     }
   }
   return null;
+}
+
+/**
+ * The app's callouts, checked: each needs an id, text, and an anchor that
+ * exists ({node}, {node, port}, or {edge}); the rest are left out and
+ * reported. Each gets its kind's spec.
+ */
+export function checkCallouts(callouts, nodes, edges, vocabulary, problems) {
+  const nodeIds = new Set(nodes.map((node) => node.id));
+  const edgeIds = new Set(edges.map((edge) => edge.id));
+  const checked = [];
+  const seen = new Set();
+  for (const callout of callouts || []) {
+    const id = callout && callout.id !== undefined ? String(callout.id) : null;
+    if (id === null || seen.has(id)) {
+      problems.push({
+        problem: id === null ? "callout without an id" : "duplicate callout",
+        callout: id,
+        detail: "left out",
+      });
+      continue;
+    }
+    const anchor = callout.anchor || {};
+    const anchored =
+      (anchor.node !== undefined && nodeIds.has(String(anchor.node))) ||
+      (anchor.edge !== undefined && edgeIds.has(String(anchor.edge)));
+    if (!anchored) {
+      problems.push({
+        problem: "callout without an anchor",
+        callout: id,
+        detail: "its anchor names no node or edge drawn; left out",
+      });
+      continue;
+    }
+    seen.add(id);
+    const spec = kindSpec(vocabulary, "callouts", callout.kind, problems, {
+      callout: id,
+    });
+    checked.push({ ...callout, id, spec });
+  }
+  return checked;
 }

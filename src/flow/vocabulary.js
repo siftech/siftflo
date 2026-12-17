@@ -7,11 +7,11 @@ import PRESETS from "../../siftflo/presets.json";
 
 export { PRESETS };
 
-const SECTIONS = ["nodes", "ports", "edges"];
+const SECTIONS = ["nodes", "ports", "edges", "callouts"];
 
 /**
  * A preset extended by an app's vocabulary, two levels deep: each section
- * (nodes, ports, edges) keeps the preset's kinds, each kind the app names is
+ * (nodes, ports, edges, callouts) keeps the preset's kinds, each kind the app names is
  * the preset's spec with the app's fields over it, and a kind set to null is
  * removed. Python's siftflo.presets.extend merges the same way.
  */

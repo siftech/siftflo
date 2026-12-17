@@ -56,6 +56,13 @@ export const RING_SCALE = 1.32;
 export const PLATE = 18.5;
 export const PICTURE_GAP = 2;
 
+// A stack's layers step up and to the right by this much each (px).
+export const STACK_STEP = 5;
+
+// The zooms below which cards step down a level of detail, by default:
+// compact (the title row alone) below 0.55, a glyph below 0.3.
+export const DEFAULT_LEVEL_ZOOM = { compact: 0.55, glyph: 0.3 };
+
 // The defaults for the app's measures (the `measures` prop): rings and
 // edges as multiples of their 1x widths (Scott: rings 1.5x, edges 2x).
 export const DEFAULT_MEASURES = { ring: 1.5, edge: 2.0 };
@@ -69,6 +76,71 @@ export function iconPath(icon) {
     return icon.path || null;
   }
   return ICONS[icon] || null;
+}
+
+// Each family's outline as circles (center, radius) around its corners,
+// on a shape centered at (0, 0): a stack's border is their hull, pushed out.
+const CORNERS = {
+  doing: [
+    [-6, -6, 6],
+    [6, -6, 6],
+    [-6, 6, 6],
+    [6, 6, 6],
+  ],
+  known: [[0, 0, 13]],
+  judged: [
+    [0, -11, 2.6],
+    [0, 11, 2.6],
+    [-11, 0, 2.6],
+    [11, 0, 2.6],
+  ],
+};
+
+/**
+ * The path of one border around a stack (Scott: "an actual border around
+ * everything"): the convex hull of every layer's outline, each layer
+ * stepped up and to the right, pushed out by `margin`, around (0, 0).
+ */
+export function stackBorder(family, layers, margin) {
+  const points = [];
+  for (let layer = 0; layer <= layers; layer += 1) {
+    const dx = STACK_STEP * layer;
+    const dy = -STACK_STEP * layer;
+    for (const [x, y, radius] of CORNERS[family] || CORNERS.known) {
+      for (let step = 0; step < 36; step += 1) {
+        const angle = (2 * Math.PI * step) / 36;
+        points.push([
+          x + dx + (radius + margin) * Math.cos(angle),
+          y + dy + (radius + margin) * Math.sin(angle),
+        ]);
+      }
+    }
+  }
+  return `M${convexHull(points)
+    .map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`)
+    .join(" L")} Z`;
+}
+
+/** The convex hull of points, counterclockwise (Andrew's monotone chain). */
+function convexHull(points) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const hull = [];
+    for (const point of list) {
+      while (
+        hull.length >= 2 &&
+        cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0
+      ) {
+        hull.pop();
+      }
+      hull.push(point);
+    }
+    hull.pop();
+    return hull;
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
 }
 
 /**

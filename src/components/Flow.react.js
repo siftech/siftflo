@@ -30,6 +30,9 @@ export default function Flow({
   nodesDraggable = true,
   selectOnDrag = false,
   onlyRenderVisible = false,
+  levelZoom = { compact: 0.55, glyph: 0.3 },
+  callouts = [],
+  calloutMode = "shown",
   className,
   style,
   setProps,
@@ -63,6 +66,9 @@ export default function Flow({
         nodesDraggable={nodesDraggable}
         selectOnDrag={selectOnDrag}
         onlyRenderVisible={onlyRenderVisible}
+        levelZoom={levelZoom}
+        callouts={callouts}
+        calloutMode={calloutMode}
         className={className}
         style={style}
         setProps={setProps}
@@ -98,15 +104,22 @@ Flow.propTypes = {
    * card's top-left corner, a glyph's center); a `title`; for cards,
    * `inputs` and `outputs` (rows, each a port) and a `note`; for glyphs, a
    * `value` (the label's second line), an `image` (a picture's address),
-   * and `labelPosition` ("below" or "right"). A `color` (a confidence's,
-   * say) rings a glyph and borders a card. `shape`, `icon`, `picture`,
+   * `labelPosition` ("below" or "right"), and a `stack` (how many alike,
+   * drawn as layers, the count added to the title). A `color` (a
+   * confidence's, say) rings a glyph and borders a card. A `badge` ({text,
+   * color, title}: a count of appraisals, say) sits at the upper right. A
+   * card's `level` ("full", "compact", or "glyph") fixes its detail, which
+   * zoom sets otherwise. A container (shape "container") holds the nodes
+   * naming it as their `parent`, whose positions are relative to it; its
+   * `width` and `height` are the app's, and its inputs and outputs are
+   * ports on its border, facing both ways. `shape`, `icon`, `picture`,
    * `border`, and `width` override the kind's.
    */
   nodes: PropTypes.arrayOf(
     PropTypes.shape({
       id: PropTypes.string.isRequired,
       kind: PropTypes.string,
-      shape: PropTypes.oneOf(["card", "glyph"]),
+      shape: PropTypes.oneOf(["card", "glyph", "container"]),
       position: PropTypes.shape({
         x: PropTypes.number,
         y: PropTypes.number,
@@ -123,6 +136,15 @@ Flow.propTypes = {
       width: PropTypes.number,
       labelPosition: PropTypes.oneOf(["below", "right"]),
       color: dataColor,
+      stack: PropTypes.number,
+      badge: PropTypes.shape({
+        text: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        color: PropTypes.string,
+        title: PropTypes.string,
+      }),
+      level: PropTypes.oneOf(["full", "compact", "glyph"]),
+      parent: PropTypes.string,
+      height: PropTypes.number,
     }),
   ),
 
@@ -195,6 +217,49 @@ Flow.propTypes = {
   /** Draw only what's in view, for very large graphs. */
   onlyRenderVisible: PropTypes.bool,
 
+  /**
+   * The zooms below which cards (and containers) step down a level of
+   * detail: {"compact": 0.55, "glyph": 0.3}. False: zoom never changes a
+   * level. A node whose level is set (by the app or a person) keeps it.
+   */
+  levelZoom: PropTypes.oneOfType([
+    PropTypes.shape({
+      compact: PropTypes.number,
+      glyph: PropTypes.number,
+    }),
+    PropTypes.bool,
+  ]),
+
+  /**
+   * Notes on the canvas, each {id, text, anchor, kind, author, offset,
+   * hidden}: `anchor` is {"node": id}, {"node": id, "port": id}, or
+   * {"edge": id}; `kind` is from the vocabulary's callouts (its icon and
+   * accent); `offset` ({x, y}) places it from its anchor (where a person
+   * dragged it, as `movedCallout` reported); `hidden` shows it as a mark.
+   */
+  callouts: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string.isRequired,
+      text: PropTypes.string.isRequired,
+      anchor: PropTypes.shape({
+        node: PropTypes.string,
+        port: PropTypes.string,
+        edge: PropTypes.string,
+      }).isRequired,
+      kind: PropTypes.string,
+      author: PropTypes.string,
+      offset: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
+      hidden: PropTypes.bool,
+    }),
+  ),
+
+  /**
+   * How callouts show: "shown" (open), "hidden" (a note mark at each
+   * anchor; a click opens one), "hover" (marks; hovering opens one), or
+   * "list" (numbered marks, the notes listed at the canvas's edge).
+   */
+  calloutMode: PropTypes.oneOf(["shown", "hidden", "hover", "list"]),
+
   /** CSS classes on the frame, beside "siftflo". */
   className: PropTypes.string,
 
@@ -215,6 +280,15 @@ Flow.propTypes = {
 
   /** Where the empty canvas was last clicked, in the nodes' coordinates: {x, y, time}. */
   clickedPane: PropTypes.object,
+
+  /** The level a person last chose for a node: {id, level, time}. */
+  changedLevel: PropTypes.object,
+
+  /** The callout last clicked (or its mark): {id, open, time}. */
+  clickedCallout: PropTypes.object,
+
+  /** The callout last dragged, and its new offset: {id, offset: {x, y}, time}. */
+  movedCallout: PropTypes.object,
 
   /** The ids of the nodes selected. */
   selectedNodes: PropTypes.arrayOf(PropTypes.string),

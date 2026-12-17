@@ -10,7 +10,8 @@
       "formula": {"shape": "glyph", "family": "doing", "icon": "formula"},
       "value": {"shape": "glyph", "family": "known", "icon": "value"},
       "document": {"shape": "glyph", "family": "known", "icon": "document"},
-      "person": {"shape": "glyph", "family": "known", "icon": "person", "picture": "round"}
+      "person": {"shape": "glyph", "family": "known", "icon": "person", "picture": "round"},
+      "group": {"shape": "container", "family": "doing", "icon": "work"}
     },
     "ports": {
       "default": {"shape": "dot", "fill": "muted"}
@@ -19,6 +20,11 @@
       "default": {},
       "permitted": {"dash": "dashed"},
       "implied": {"opacity": 0.28}
+    },
+    "callouts": {
+      "default": {"icon": "directive", "accent": "muted"},
+      "agent": {"icon": "work", "accent": "#2f8f8f"},
+      "person": {"icon": "person", "accent": "#8e3fa0"}
     }
   },
   "provenance": {
@@ -39,7 +45,8 @@
       "activity": {"shape": "card", "family": "doing", "icon": "tool"},
       "work": {"shape": "card", "family": "doing", "icon": "work", "border": "dashed"},
       "assessment": {"shape": "card", "family": "judged", "icon": "judged"},
-      "claim": {"shape": "card", "family": "judged", "icon": "judged"}
+      "claim": {"shape": "card", "family": "judged", "icon": "judged"},
+      "group": {"shape": "container", "family": "doing", "icon": "work"}
     },
     "ports": {
       "default": {"shape": "dot", "fill": "muted"},
@@ -54,7 +61,13 @@
       "dependency": {"dash": "dotted", "takesColor": false},
       "flow": {"takesColor": false},
       "implied": {"opacity": 0.28},
-      "permitted": {"dash": "dashed"}
+      "permitted": {"dash": "dashed"},
+      "alternative": {"mid": "chevron", "join": "any"}
+    },
+    "callouts": {
+      "default": {"icon": "directive", "accent": "muted"},
+      "agent": {"icon": "work", "accent": "#2f8f8f"},
+      "person": {"icon": "person", "accent": "#8e3fa0"}
     }
   }
 }

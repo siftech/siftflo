@@ -87,6 +87,9 @@ function SiftEdge({ id, sourceX, sourceY, targetX, targetY, data, selected }) {
         />
       ) : null}
       <BaseEdge id={id} path={path} style={style} interactionWidth={16} />
+      {data && data.orArc ? (
+        <OrArc x={targetX} y={targetY} color={markColor} />
+      ) : null}
       {spec.mid === "chevron" ? (
         <Chevron at={middle} direction={direction} color={markColor} />
       ) : null}
@@ -138,6 +141,31 @@ function Chevron({ at, direction, color }) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
+    />
+  );
+}
+
+/**
+ * The "or" arc: a short arc across the edges arriving at one port, centered
+ * on it, as feature models draw "any one of these". Edges arrive from the
+ * left, so the arc spans the left side, 150 to 210 degrees.
+ */
+function OrArc({ x, y, color }) {
+  const radius = 22;
+  const point = (degrees) => [
+    x + radius * Math.cos((degrees * Math.PI) / 180),
+    y + radius * Math.sin((degrees * Math.PI) / 180),
+  ];
+  const [startX, startY] = point(150);
+  const [endX, endY] = point(210);
+  return (
+    <path
+      className="sf-or-arc"
+      d={`M${startX} ${startY} A${radius} ${radius} 0 0 1 ${endX} ${endY}`}
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
     />
   );
 }

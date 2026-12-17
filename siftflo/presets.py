@@ -1,13 +1,14 @@
 """siftflo's presets: vocabularies of node, port, and edge kinds to start from.
 
-A vocabulary is three sections, ``nodes``, ``ports``, and ``edges``, each a
-dict from a kind's name to its spec (how that kind looks). An app picks a
+A vocabulary is four sections, ``nodes``, ``ports``, ``edges``, and
+``callouts``, each a dict from a kind's name to its spec (how that kind
+looks). An app picks a
 preset by name (``Flow(preset="provenance")``) and adds or changes kinds of
 its own (``Flow(vocabulary={...})``), merged over the preset's as
 :func:`extend` merges them. The browser merges the same way, from the same
 file (``presets.json``), so what Python reads here is what the canvas draws.
 
-Node kinds: ``shape`` ("card" or "glyph"), ``family`` ("doing", "known", or
+Node kinds: ``shape`` ("card", "glyph", or "container"), ``family`` ("doing", "known", or
 "judged": a glyph's outline and a card's badge), ``icon`` (a built-in name,
 or ``{"path": "..."}`` in a 14 x 14 box), ``picture`` ("round" for agents,
 "square" for records), ``border`` ("solid" or "dashed"), ``width`` (a card's,
@@ -19,8 +20,14 @@ node's own color, or "none" for hollow), ``size`` (px).
 
 Edge kinds: ``dash`` ("dashed", "dotted", or an SVG dash pattern),
 ``opacity``, ``mid`` ("chevron"), ``end`` ("arrow", "bar", or "circle"),
-``weight`` (a multiple of the edge width), and ``takesColor`` (false for
-edges that carry no confidence, which stay the theme's edge color).
+``weight`` (a multiple of the edge width), ``takesColor`` (false for
+edges that carry no confidence, which stay the theme's edge color), and
+``join`` ("any": edges of the kind arriving at one port are alternatives,
+an arc drawn across them).
+
+Callout kinds: ``icon`` (as a node kind's) and ``accent`` (a color or a
+theme name), who wrote a note; ``label``, a name for its byline when the
+callout gives no ``author``.
 """
 
 from __future__ import annotations
@@ -30,7 +37,7 @@ import json
 from importlib import resources
 from typing import Any
 
-SECTIONS = ("nodes", "ports", "edges")
+SECTIONS = ("nodes", "ports", "edges", "callouts")
 
 Vocabulary = dict[str, dict[str, dict[str, Any]]]
 

@@ -32,7 +32,16 @@ export function markStyle(spec, itemColor) {
  * its kind's mark. `hidden` keeps the handle (edges need it) but draws
  * nothing, as on a glyph, whose edges meet its outline.
  */
-export function Port({ node, port, side, spec, color, hidden = false }) {
+export function Port({
+  node,
+  port,
+  side,
+  spec,
+  color,
+  hidden = false,
+  at,
+  style,
+}) {
   const report = useContext(PortClickContext);
   const isInput = side === "target";
   const shape = (spec && spec.shape) || "dot";
@@ -44,6 +53,16 @@ export function Port({ node, port, side, spec, color, hidden = false }) {
     event.stopPropagation();  // a port's click, not its node's too
     report({ node, port, side: isInput ? "in" : "out" });
   };
+  // Where a port sits and which way its edges run are separate (dash-flows
+  // tied them): `at` places it on the other side from its direction, as a
+  // container's border ports facing inward are.
+  const placed = { ...(style || {}) };
+  if (at === "left" && !isInput) {
+    Object.assign(placed, { left: 0, right: "auto", transform: "translate(-50%, -50%)" });
+  }
+  if (at === "right" && isInput) {
+    Object.assign(placed, { right: 0, left: "auto", transform: "translate(50%, -50%)" });
+  }
   return (
     <Handle
       id={port}
@@ -51,6 +70,7 @@ export function Port({ node, port, side, spec, color, hidden = false }) {
       position={isInput ? Position.Left : Position.Right}
       isConnectable={false}
       className={invisible ? "sf-port sf-port-hidden" : "sf-port"}
+      style={placed}
       onClick={onClick}
     >
       {invisible ? null : (

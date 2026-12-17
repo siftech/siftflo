@@ -93,6 +93,43 @@ by default), a `kind`, a `color` (one, or `[from, to]` to fade between), and
 a `label`. An edge naming a node or port that doesn't exist is left out and
 reported in `problems`, as are duplicate ids and unknown kinds.
 
+## Levels, containers, stacks, and badges
+
+Cards show at three **levels of detail**: full (every row), compact (the
+title row, its rows' ports merged), or a glyph. Zooming out steps them down
+(`levelZoom`); buttons above a hovered or selected node set its level by
+hand, and a node's `level` fixes it. A **container** (`shape: "container"`,
+the presets' `group`) holds the nodes naming it as their `parent`, at
+positions relative to it; its inputs and outputs are ports on its border,
+facing both ways, so an edge from outside meets one and an edge from inside
+leaves it. Collapsed, a container is a card whose rows are its border ports.
+A glyph's `stack` draws a few alike as layers; a node's `badge`
+(`{"text": "2", "color": ..., "title": ...}`) sits at its upper right.
+
+## Callouts
+
+Notes on the canvas, anchored to a node, a port, or an edge:
+
+```python
+Flow(
+    ...,
+    callouts=[
+        {
+            "id": "rate-note",
+            "kind": "agent",  # the vocabulary's: an icon and an accent
+            "author": "Task agent",
+            "text": "Read from the tariff's 2026 schedule.",
+            "anchor": {"node": "rate"},  # or {"edge": id}, {"node": id, "port": id}
+        },
+    ],
+    calloutMode="shown",  # or "hidden" (marks), "hover", "list"
+)
+```
+
+A callout is drawn beside a rule, with a leader to its anchor. Dragged, it
+stays where it's left and reports `movedCallout` (`{id, offset}`): send the
+offset back in the callout's `offset` to keep it there.
+
 ## Vocabularies
 
 Two presets ship: **workflow** (cards for tasks, tools, and models; glyphs
@@ -120,9 +157,9 @@ dark, or the browser's setting is `colorMode`.
 
 Each is a prop a callback reads: `clickedNode`, `doubleClickedNode`,
 `clickedEdge`, `clickedPort` (`{node, port, side}`), `clickedPane` (where,
-in the graph's coordinates), `selectedNodes`, `selectedEdges`, and
-`problems`. Clicks carry a `time`, so clicking the same thing twice is two
-events.
+in the graph's coordinates), `selectedNodes`, `selectedEdges`,
+`changedLevel`, `clickedCallout`, `movedCallout`, and `problems`. Clicks
+carry a `time`, so clicking the same thing twice is two events.
 
 ## Theming
 

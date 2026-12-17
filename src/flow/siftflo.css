@@ -340,6 +340,284 @@
     pointer-events: all;
   }
 
+  /* ------------------------------------------------------------ levels */
+
+  /* A compact card is its title row alone. */
+  .siftflo .sf-card.sf-compact {
+    padding-bottom: 0;
+  }
+
+  .siftflo .sf-card.sf-compact .sf-card-title {
+    border-bottom: none;
+    border-radius: 9px;
+    margin-bottom: 0;
+  }
+
+  .siftflo .sf-levels {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    background: var(--sf-card);
+    border: 1px solid var(--sf-line);
+    border-radius: 7px;
+    box-shadow: 0 2px 6px var(--sf-shadow);
+  }
+
+  .siftflo .sf-level {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--sf-muted);
+    cursor: pointer;
+  }
+
+  .siftflo .sf-level:hover {
+    color: var(--sf-ink);
+  }
+
+  .siftflo .sf-level-on {
+    background: color-mix(in srgb, var(--sf-ink) 10%, transparent);
+    color: var(--sf-ink);
+  }
+
+  /* ------------------------------------------------------------ badges */
+
+  /* A corner badge: centered on its point, a ring of the ground's color
+     keeping it clear of the node. */
+  .siftflo .sf-badge-pill {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    border: 1px solid var(--sf-muted);
+    background: var(--sf-card);
+    color: var(--sf-ink);
+    box-shadow: 0 0 0 2px var(--sf-ground);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+    text-align: center;
+    z-index: 2;
+  }
+
+  .siftflo .sf-card {
+    position: relative;
+  }
+
+  /* ------------------------------------------------------------ containers */
+
+  /* A container is a tinted area, its children drawn inside it. */
+  .siftflo .sf-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--sf-line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sf-ink) 3%, transparent);
+  }
+
+  .siftflo .sf-container.sf-colored {
+    border: 2px solid var(--sf-data);
+  }
+
+  .siftflo .sf-container-title {
+    background: color-mix(in srgb, var(--sf-card) 80%, transparent);
+    border-radius: 11px 11px 0 0;
+  }
+
+  .siftflo .sf-colored .sf-container-title {
+    background: color-mix(
+      in srgb,
+      var(--sf-data) var(--sf-title-tint),
+      var(--sf-card)
+    );
+  }
+
+  /* A border port's label, inside the container beside its port. */
+  .siftflo .sf-border-label {
+    position: absolute;
+    /* Above its port, clear of the edges leaving it. */
+    transform: translateY(-115%);
+    font-size: 10px;
+    color: var(--sf-muted);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .siftflo .sf-border-left {
+    left: 10px;
+  }
+
+  .siftflo .sf-border-right {
+    right: 10px;
+  }
+
+  /* ------------------------------------------------------------ callouts */
+
+  .siftflo .sf-callouts {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  .siftflo .sf-callout-lines {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .siftflo .sf-callout-rule {
+    stroke: var(--sf-ink);
+    stroke-width: 1.5;
+  }
+
+  .siftflo .sf-callout-leader {
+    stroke: var(--sf-ink);
+    stroke-width: 1;
+  }
+
+  .siftflo .sf-callout-dot {
+    fill: var(--sf-ink);
+    stroke: var(--sf-ground);
+    stroke-width: 1.5;
+  }
+
+  /* No box: the rule and the leader are its whole frame; a halo in the
+     ground's color keeps the text legible over edges. */
+  .siftflo .sf-callout {
+    position: absolute;
+    box-sizing: border-box;
+    padding: 0 0 0 9px;
+    pointer-events: all;
+    cursor: grab;
+    text-shadow:
+      0 0 2px var(--sf-ground),
+      0 0 3px var(--sf-ground),
+      0 0 4px var(--sf-ground);
+    user-select: none;
+  }
+
+  .siftflo .sf-callout.sf-rule-right {
+    padding: 0 9px 0 0;
+    text-align: right;
+  }
+
+  .siftflo .sf-callout.sf-rule-right .sf-callout-byline {
+    justify-content: flex-end;
+  }
+
+  .siftflo .sf-callout-dragging {
+    cursor: grabbing;
+    opacity: 0.85;
+  }
+
+  .siftflo .sf-callout-byline {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--sf-muted);
+  }
+
+  .siftflo .sf-callout-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    font-size: 11.5px;
+    line-height: 15px;
+    color: var(--sf-ink);
+  }
+
+  .siftflo .sf-callout-whole .sf-callout-text {
+    -webkit-line-clamp: unset;
+  }
+
+  /* A hidden callout's mark: a small note at its anchor's upper left. */
+  .siftflo .sf-callout-mark {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1.5px solid var(--sf-accent);
+    border-radius: 5px 5px 5px 1px;
+    background: var(--sf-card);
+    box-shadow: 0 0 0 2px var(--sf-ground);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    pointer-events: all;
+  }
+
+  .siftflo .sf-callout-mark-lines {
+    width: 8px;
+    height: 1.5px;
+    background: var(--sf-accent);
+    box-shadow: 0 3px 0 var(--sf-accent);
+    transform: translateY(-1.5px);
+  }
+
+  .siftflo .sf-callout-number,
+  .siftflo .sf-callout-number-static {
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: var(--sf-ink);
+    color: var(--sf-card);
+    font: 700 10.5px var(--sf-font);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+
+  .siftflo .sf-callout-list {
+    width: 250px;
+    max-height: 60%;
+    overflow: auto;
+    padding: 4px 12px;
+    background: var(--sf-card);
+    border: 1px solid var(--sf-line);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px var(--sf-shadow);
+  }
+
+  .siftflo .sf-callout-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 0;
+    border: none;
+    border-top: 1px solid var(--sf-line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .siftflo .sf-callout-row:first-child {
+    border-top: none;
+  }
+
   /* ------------------------------------------------------------ controls */
 
   /* React Flow's credit, in the theme's colors (it stays: Scott). */

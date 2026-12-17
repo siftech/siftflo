@@ -1,5 +1,6 @@
 // The canvas: React Flow with siftflo's nodes and edges, its frame's theme
-// as CSS variables, and every event reported as a Dash prop.
+// as CSS variables, levels of detail, callouts, and every event reported
+// as a Dash prop.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,19 +11,24 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useViewportStore,
 } from "@xyflow/react";
 import CardNode from "./CardNode";
+import ContainerNode from "./ContainerNode";
 import GlyphNode from "./GlyphNode";
 import SiftEdge from "./SiftEdge";
-import { buildGraph } from "./graph";
-import { DEFAULT_MEASURES } from "./geometry";
+import { CalloutLayer } from "./Callouts";
+import { buildGraph, checkCallouts } from "./graph";
+import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES } from "./geometry";
+import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
 import { resolveVocabulary } from "./vocabulary";
 
 // Defined once, outside rendering: React Flow warns (and re-mounts every
 // node) when these objects change.
-const NODE_TYPES = { card: CardNode, glyph: GlyphNode };
+const NODE_TYPES = { card: CardNode, glyph: GlyphNode, container: ContainerNode };
 const EDGE_TYPES = { siftflo: SiftEdge };
+const NO_CALLOUTS = [];
 
 /** The page's color scheme, followed live, for colorMode "system". */
 function useSystemDark() {
@@ -66,17 +72,63 @@ function useReporter(setProps) {
   );
 }
 
-/** The new items, each selected if an item with its id was. */
-function keepSelected(shown, fresh) {
-  const selected = new Set(
-    shown.filter((item) => item.selected).map((item) => item.id),
-  );
-  if (!selected.size) {
-    return fresh;
+/**
+ * The nodes as shown: each card's and container's level (set by a person,
+ * else by the app, else by zoom), a collapsed container's children hidden
+ * (and its size its card's), glyphs always glyphs.
+ */
+function applyLevels(nodes, chosen, zoomLevel) {
+  const levels = new Map();
+  for (const node of nodes) {
+    const level =
+      node.type === "glyph"
+        ? "glyph"
+        : chosen[node.id] || node.data.level || zoomLevel;
+    levels.set(node.id, level);
   }
-  return fresh.map((item) =>
-    selected.has(item.id) ? { ...item, selected: true } : item,
-  );
+  const parents = new Map(nodes.map((node) => [node.id, node.parentId]));
+  // Hidden when any container it's inside isn't shown in full.
+  const collapsedAbove = (id) => {
+    let parent = parents.get(id);
+    while (parent !== undefined) {
+      if (levels.get(parent) !== "full") {
+        return true;
+      }
+      parent = parents.get(parent);
+    }
+    return false;
+  };
+  return nodes.map((node) => {
+    const level = levels.get(node.id);
+    const shown = { ...node, data: { ...node.data, shownLevel: level } };
+    if (node.type === "container" && level !== "full") {
+      shown.style = undefined;  // a collapsed container is sized as its card
+    }
+    if (node.parentId !== undefined && collapsedAbove(node.id)) {
+      shown.hidden = true;
+    }
+    return shown;
+  });
+}
+
+/** The new items, each keeping what React Flow knows of it already: whether
+ * it's selected, and (for the same graph from the app) where it was dragged. */
+function keepState(shown, fresh, samePositions) {
+  const before = new Map(shown.map((item) => [item.id, item]));
+  return fresh.map((item) => {
+    const old = before.get(item.id);
+    if (!old) {
+      return item;
+    }
+    const kept = { ...item };
+    if (old.selected) {
+      kept.selected = true;
+    }
+    if (samePositions && old.position) {
+      kept.position = old.position;
+    }
+    return kept;
+  });
 }
 
 export default function Canvas(props) {
@@ -97,10 +149,14 @@ export default function Canvas(props) {
   // would drop the selection and any dragging.
   const measuresKey = JSON.stringify(appMeasures || {});
   const vocabularyKey = JSON.stringify(props.vocabulary || {});
+  const levelZoomKey = JSON.stringify(
+    props.levelZoom === undefined ? DEFAULT_LEVEL_ZOOM : props.levelZoom,
+  );
   const measures = useMemo(
     () => ({ ...DEFAULT_MEASURES, ...JSON.parse(measuresKey) }),
     [measuresKey],
   );
+  const levelZoom = useMemo(() => JSON.parse(levelZoomKey), [levelZoomKey]);
   const graph = useMemo(() => {
     const problems = [];
     const vocabulary = resolveVocabulary(
@@ -115,17 +171,48 @@ export default function Canvas(props) {
       measures,
       problems,
     );
-    return { ...built, problems };
-  }, [props.nodes, props.edges, props.preset, vocabularyKey, measures]);
+    const callouts = checkCallouts(
+      props.callouts || NO_CALLOUTS,
+      built.nodes,
+      built.edges,
+      vocabulary,
+      problems,
+    );
+    return { ...built, callouts, problems };
+  }, [
+    props.nodes,
+    props.edges,
+    props.callouts,
+    props.preset,
+    vocabularyKey,
+    measures,
+  ]);
+
+  // Levels: zoom's (only its step, so panning doesn't redraw), and a
+  // person's, which a node keeps.
+  const zoomLevel = useViewportStore((state) =>
+    levelAt(state.transform[2], levelZoom),
+  );
+  const [chosen, setChosen] = useState({});
+  const shownNodes = useMemo(
+    () => applyLevels(graph.nodes, chosen, zoomLevel),
+    [graph, chosen, zoomLevel],
+  );
 
   // React Flow keeps its own copy, for dragging and selecting; a new graph
-  // from the app replaces it, keeping what's selected that's still there.
-  const [nodes, setNodes, onNodesChange] = useNodesState(graph.nodes);
+  // from the app replaces it, keeping what's selected that's still there
+  // (and where nodes were dragged, when only levels changed).
+  const [nodes, setNodes, onNodesChange] = useNodesState(shownNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(graph.edges);
+  const appliedGraph = useRef(null);
   useEffect(() => {
-    setNodes((shown) => keepSelected(shown, graph.nodes));
-    setEdges((shown) => keepSelected(shown, graph.edges));
-  }, [graph, setNodes, setEdges]);
+    const sameGraph = appliedGraph.current === graph;
+    appliedGraph.current = graph;
+    setNodes((shown) => keepState(shown, shownNodes, sameGraph));
+    if (!sameGraph) {
+      setEdges((shown) => keepState(shown, graph.edges, false));
+    }
+  }, [graph, shownNodes, setNodes, setEdges]);
 
   // Problems are a prop the app can read, and the browser console's.
   useEffect(() => {
@@ -138,6 +225,13 @@ export default function Canvas(props) {
   const now = () => Date.now();
   const onPortClick = useCallback(
     (port) => report({ clickedPort: { ...port, time: now() } }),
+    [report],
+  );
+  const chooseLevel = useCallback(
+    (id, level) => {
+      setChosen((before) => ({ ...before, [id]: level }));
+      report({ changedLevel: { id, level, time: now() } });
+    },
     [report],
   );
   const onNodeClick = useCallback(
@@ -162,11 +256,42 @@ export default function Canvas(props) {
     [report, screenToFlowPosition],
   );
   const onSelectionChange = useCallback(
-    ({ nodes: chosen, edges: chosenEdges }) =>
+    ({ nodes: chosenNodes, edges: chosenEdges }) =>
       report({
-        selectedNodes: chosen.map((node) => node.id),
+        selectedNodes: chosenNodes.map((node) => node.id),
         selectedEdges: chosenEdges.map((edge) => edge.id),
       }),
+    [report],
+  );
+
+  // Callouts: where people dragged them, and which are open.
+  const [offsets, setOffsets] = useState({});
+  const [opened, setOpened] = useState(() => new Set());
+  const openedNow = useRef(opened);  // read by the toggle, outside rendering
+  const moveCallout = useCallback(
+    (id, offset) => {
+      setOffsets((before) => ({ ...before, [id]: offset }));
+      report({ movedCallout: { id, offset, time: now() } });
+    },
+    [report],
+  );
+  const toggleCallout = useCallback(
+    (id) => {
+      const after = new Set(openedNow.current);
+      const open = !after.has(id);
+      if (open) {
+        after.add(id);
+      } else {
+        after.delete(id);
+      }
+      openedNow.current = after;
+      setOpened(after);
+      report({ clickedCallout: { id, open, time: now() } });
+    },
+    [report],
+  );
+  const clickCallout = useCallback(
+    (id) => report({ clickedCallout: { id, open: true, time: now() } }),
     [report],
   );
 
@@ -181,40 +306,51 @@ export default function Canvas(props) {
   }
   return (
     <PortClickContext.Provider value={onPortClick}>
-      <div
-        id={props.id}
-        className={frameClasses.join(" ")}
-        style={frameStyle}
-      >
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={NODE_TYPES}
-          edgeTypes={EDGE_TYPES}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onNodeClick={onNodeClick}
-          onNodeDoubleClick={onNodeDoubleClick}
-          onEdgeClick={onEdgeClick}
-          onPaneClick={onPaneClick}
-          onSelectionChange={onSelectionChange}
-          colorMode={dark ? "dark" : "light"}
-          fitView={props.fitView}
-          minZoom={props.minZoom}
-          maxZoom={props.maxZoom}
-          nodesDraggable={props.nodesDraggable}
-          nodesConnectable={false}
-          selectNodesOnDrag={props.selectOnDrag}
-          onlyRenderVisibleElements={props.onlyRenderVisible}
-          zoomOnDoubleClick={false}
-        >
-          {props.background ? (
-            <Background gap={20} size={1} color="var(--sf-dots)" />
-          ) : null}
-          {props.controls ? <Controls showInteractive={false} /> : null}
-          {props.minimap ? <MiniMap pannable zoomable /> : null}
-        </ReactFlow>
-      </div>
+      <LevelContext.Provider value={chooseLevel}>
+        <div id={props.id} className={frameClasses.join(" ")} style={frameStyle}>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={NODE_TYPES}
+            edgeTypes={EDGE_TYPES}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onNodeClick={onNodeClick}
+            onNodeDoubleClick={onNodeDoubleClick}
+            onEdgeClick={onEdgeClick}
+            onPaneClick={onPaneClick}
+            onSelectionChange={onSelectionChange}
+            colorMode={dark ? "dark" : "light"}
+            fitView={props.fitView}
+            minZoom={props.minZoom}
+            maxZoom={props.maxZoom}
+            nodesDraggable={props.nodesDraggable}
+            nodesConnectable={false}
+            selectNodesOnDrag={props.selectOnDrag}
+            onlyRenderVisibleElements={props.onlyRenderVisible}
+            zoomOnDoubleClick={false}
+          >
+            {props.background ? (
+              <Background gap={20} size={1} color="var(--sf-dots)" />
+            ) : null}
+            {props.controls ? <Controls showInteractive={false} /> : null}
+            {props.minimap ? <MiniMap pannable zoomable /> : null}
+            {graph.callouts.length ? (
+              <CalloutLayer
+                callouts={graph.callouts}
+                mode={props.calloutMode}
+                edges={edges}
+                offsets={offsets}
+                opened={opened}
+                farOut={zoomLevel === "glyph"}
+                onMove={moveCallout}
+                onToggle={toggleCallout}
+                onClick={clickCallout}
+              />
+            ) : null}
+          </ReactFlow>
+        </div>
+      </LevelContext.Provider>
     </PortClickContext.Provider>
   );
 }

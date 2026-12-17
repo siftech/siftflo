@@ -27,6 +27,9 @@ EVENTS = {
     "selectedNodes",
     "selectedEdges",
     "problems",
+    "changedLevel",
+    "clickedCallout",
+    "movedCallout",
 }
 
 

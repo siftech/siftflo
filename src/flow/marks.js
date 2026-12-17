@@ -37,3 +37,37 @@ export function KindBadge({ family, icon }) {
     </svg>
   );
 }
+
+/** Dark or white text, whichever reads on a fill given as #rrggbb. */
+function inkOn(fill) {
+  const match = /^#([0-9a-f]{6})$/i.exec(fill || "");
+  if (!match) {
+    return "#ffffff";
+  }
+  const value = parseInt(match[1], 16);
+  const [red, green, blue] = [value >> 16, (value >> 8) & 255, value & 255];
+  const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+  return luminance > 0.55 ? "#10292b" : "#ffffff";
+}
+
+/**
+ * A corner badge: short text (a count, say) in a pill, filled with the
+ * badge's color (the app's: an appraisal's weighted average, say), or
+ * neutral without one. Centered at (x, y) in its node's box.
+ */
+export function Badge({ badge, x, y }) {
+  if (!badge || badge.text === undefined || badge.text === null) {
+    return null;
+  }
+  const style = { left: x, top: y };
+  if (badge.color) {
+    style.background = badge.color;
+    style.color = inkOn(badge.color);
+    style.borderColor = "transparent";
+  }
+  return (
+    <div className="sf-badge-pill" style={style} title={badge.title}>
+      {badge.text}
+    </div>
+  );
+}

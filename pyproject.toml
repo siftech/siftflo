@@ -5,7 +5,7 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "siftflo"
-version = "0.1.0"
+version = "0.2.0"
 description = "SIFT's flow canvas for Dash: cards, glyphs, and the edges between their ports, on React Flow."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -11,16 +11,18 @@ from siftflo.presets import PRESETS, PROVENANCE, WORKFLOW, extend, preset
 FIELDS = {
     "nodes": {"shape", "family", "icon", "picture", "border", "width"},
     "ports": {"shape", "fill", "stroke", "size"},
-    "edges": {"dash", "opacity", "mid", "end", "weight", "takesColor"},
+    "edges": {"dash", "opacity", "mid", "end", "weight", "takesColor", "join"},
+    "callouts": {"icon", "accent", "label"},
 }
 CHOICES = {
-    ("nodes", "shape"): {"card", "glyph"},
+    ("nodes", "shape"): {"card", "glyph", "container"},
     ("nodes", "family"): {"doing", "known", "judged"},
     ("nodes", "picture"): {"round", "square"},
     ("nodes", "border"): {"solid", "dashed"},
     ("ports", "shape"): {"dot", "square", "diamond", "none"},
     ("edges", "mid"): {"chevron"},
     ("edges", "end"): {"arrow", "bar", "circle"},
+    ("edges", "join"): {"any"},
 }
 
 
@@ -65,6 +67,19 @@ def test_agents_pictures_are_round_and_records_square():
         assert nodes[agent]["picture"] == "round"
     for record in ("document", "page", "place"):
         assert nodes[record].get("picture", "square") == "square"
+
+
+def test_alternatives_join_as_any_one_of_them():
+    """Round 7: only "any one of these" has a mark, the arc; which edges
+    are alternatives is the app's to say, by kind."""
+    assert PROVENANCE["edges"]["alternative"]["join"] == "any"
+    assert "join" not in PROVENANCE["edges"]["usage"]
+
+
+def test_both_presets_have_containers_and_callout_kinds():
+    for vocabulary in (WORKFLOW, PROVENANCE):
+        assert vocabulary["nodes"]["group"]["shape"] == "container"
+        assert {"default", "agent", "person"} <= set(vocabulary["callouts"])
 
 
 def test_extend_adds_changes_and_removes_kinds():

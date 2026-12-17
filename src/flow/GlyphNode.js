@@ -2,31 +2,42 @@
 // its kind's icon on its family's shape, or a picture (a record's
 // thumbnail, an agent's avatar), cropped round or as a rounded square with
 // its kind's icon as a corner badge. A data color draws a ring around it,
-// the same width for every glyph type, with a gap on pictures.
+// the same width for every glyph type, with a gap on pictures. A stack (a
+// few alike) draws layers behind it and one border around them all.
 
 import { memo, useState } from "react";
 import { Port } from "./ports";
 import { NODE_IN, NODE_OUT } from "./graph";
-import { Icon } from "./marks";
+import { Badge, Icon } from "./marks";
+import { LevelControls } from "./levels";
 import {
   PICTURE_GAP,
   PLATE,
   RING,
   RING_SCALE,
   SHAPES,
+  STACK_STEP,
+  stackBorder,
 } from "./geometry";
 
-function GlyphNode({ id, data }) {
+function GlyphNode({ id, data, selected }) {
   const { spec, color, extent, measures } = data;
   const family = spec.family || "known";
   const icon = data.icon || spec.icon;
   const ring = color ? (Array.isArray(color) ? color[0] : color) : null;
-  const width = extent.x * 2;
-  const height = extent.y * 2;
+  const layers = data.layers || 0;
+  const reach = layers * STACK_STEP;
+  const width = (extent.x + reach) * 2;
+  const height = (extent.y + reach) * 2;
   const crop = data.picture || spec.picture || "square";
+  const title =
+    Number(data.stack) > 1 ? `${data.title || ""} (${data.stack})` : data.title;
+  // The badge sits at the glyph's upper right, past a stack's border.
+  const corner = data.image ? 17 : 16;
   return (
     <div className="sf-glyph" style={{ width, height }}>
-      <Port node={id} port={NODE_IN} side="target" hidden />
+      {/* A stack reaches up and right: the left port stays at the glyph's own edge. */}
+      <Port node={id} port={NODE_IN} side="target" hidden style={{ left: reach }} />
       {data.image ? (
         <Picture
           image={data.image}
@@ -40,14 +51,21 @@ function GlyphNode({ id, data }) {
         <IconShape
           family={family}
           icon={icon}
-          ring={ring}
+          ring={layers ? null : ring}
           ringWeight={measures.ring}
-          extent={extent}
+          extent={{ x: extent.x + reach, y: extent.y + reach }}
+          layers={layers}
+          stackRing={layers ? ring : null}
         />
       )}
       <Port node={id} port={NODE_OUT} side="source" hidden />
+      <Badge
+        badge={data.badge}
+        x={width / 2 + corner + reach}
+        y={height / 2 - corner - reach}
+      />
       <Label
-        title={data.title}
+        title={title}
         value={data.value}
         place={data.labelPosition || "below"}
       />
@@ -55,12 +73,36 @@ function GlyphNode({ id, data }) {
   );
 }
 
-/** An icon glyph: its family's shape, filled, its icon, and its ring. */
-function IconShape({ family, icon, ring, ringWeight, extent }) {
+/**
+ * An icon glyph: its family's shape, filled, its icon, and its ring; for a
+ * stack, the layers behind it and one border around them all.
+ */
+export function IconShape({
+  family,
+  icon,
+  ring,
+  ringWeight,
+  extent,
+  layers = 0,
+  stackRing = null,
+}) {
   const shape = SHAPES[family] || SHAPES.known;
   // The view box is centered on the shape's center (20, 14), so the
   // shape's own coordinates place it.
   const viewBox = `${20 - extent.x} ${14 - extent.y} ${extent.x * 2} ${extent.y * 2}`;
+  const behind = [];
+  for (let layer = layers; layer > 0; layer -= 1) {
+    behind.push(
+      <path
+        key={layer}
+        d={shape}
+        transform={`translate(${STACK_STEP * layer} ${-STACK_STEP * layer})`}
+        fill="var(--sf-card)"
+        stroke="var(--sf-muted)"
+        strokeWidth={1.4}
+      />,
+    );
+  }
   return (
     <svg
       className="sf-glyph-shape"
@@ -69,6 +111,17 @@ function IconShape({ family, icon, ring, ringWeight, extent }) {
       height={extent.y * 2}
       viewBox={viewBox}
     >
+      {stackRing ? (
+        <path
+          d={stackBorder(family, layers, 4.5)}
+          transform="translate(20 14)"
+          fill="none"
+          stroke={stackRing}
+          strokeWidth={RING * ringWeight}
+          strokeLinejoin="round"
+        />
+      ) : null}
+      {behind}
       {ring ? (
         <path
           d={shape}
@@ -146,7 +199,7 @@ function Picture({ image, crop, icon, ring, ringWeight, label }) {
 }
 
 /** A glyph's label, outside it: its title, then its value, both haloed. */
-function Label({ title, value, place }) {
+export function Label({ title, value, place }) {
   if (!title && (value === undefined || value === null || value === "")) {
     return null;
   }
@@ -156,6 +209,25 @@ function Label({ title, value, place }) {
       {value !== undefined && value !== null && value !== "" ? (
         <div className="sf-label-value">{value}</div>
       ) : null}
+    </div>
+  );
+}
+
+/** A glyph that also shows the level buttons: a card drawn at glyph level. */
+export function GlyphLevel({ id, data, selected, children }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <LevelControls
+        node={id}
+        level="glyph"
+        visible={hovered || selected}
+        onHover={setHovered}
+      />
+      {children}
     </div>
   );
 }

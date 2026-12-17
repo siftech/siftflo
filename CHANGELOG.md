@@ -8,6 +8,36 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-17)
+
+### Added
+
+- Levels of detail: a card (or container) shown full, compact (its title
+  row, its rows' ports merged into one in and one out), or as a glyph.
+  Zooming out steps cards down (`levelZoom`, `{"compact": 0.55, "glyph":
+  0.3}` by default; `False` turns it off); buttons above a hovered or
+  selected node set its level by hand, which it then keeps; a node's
+  `level` fixes it from the app. A person's choice is reported as
+  `changedLevel`.
+- Containers (`shape: "container"`, the presets' `group` kind): nodes
+  naming one as their `parent` are drawn inside it, at positions relative
+  to it; its inputs and outputs are ports on its border, each facing both
+  ways (arrived at from outside, left from inside, and the reverse).
+  Collapsed, it's a card whose rows are its border ports, its children
+  hidden.
+- Stacks: a glyph's `stack` (how many alike) draws layers behind it, one
+  border around them all when colored, and adds the count to its title.
+- Badges: a node's `badge` (`{text, color, title}`) at its upper right.
+- Alternatives: an edge kind with `"join": "any"` (the provenance preset's
+  `alternative`) draws one arc across its edges arriving at the same port.
+- Callouts (`callouts`, `calloutMode`): notes anchored to a node, a port,
+  or an edge, beside a rule with a leader to their anchor; dragged anywhere
+  (`movedCallout` reports the offset, which the app can send back);
+  hidden as note marks a click opens, opened on hover, or listed at the
+  canvas's edge with numbered marks; `clickedCallout`. Callout kinds (an
+  icon, an accent) are a new vocabulary section, `callouts`.
+- Problems also report a missing parent and a callout anchored to nothing.
+
 ## 0.1.0 (2026-12-17)
 
 ### Added
