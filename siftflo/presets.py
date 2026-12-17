@@ -1,0 +1,87 @@
+"""siftflo's presets: vocabularies of node, port, and edge kinds to start from.
+
+A vocabulary is three sections, ``nodes``, ``ports``, and ``edges``, each a
+dict from a kind's name to its spec (how that kind looks). An app picks a
+preset by name (``Flow(preset="provenance")``) and adds or changes kinds of
+its own (``Flow(vocabulary={...})``), merged over the preset's as
+:func:`extend` merges them. The browser merges the same way, from the same
+file (``presets.json``), so what Python reads here is what the canvas draws.
+
+Node kinds: ``shape`` ("card" or "glyph"), ``family`` ("doing", "known", or
+"judged": a glyph's outline and a card's badge), ``icon`` (a built-in name,
+or ``{"path": "..."}`` in a 14 x 14 box), ``picture`` ("round" for agents,
+"square" for records), ``border`` ("solid" or "dashed"), ``width`` (a card's,
+in px).
+
+Port kinds: ``shape`` ("dot", "square", "diamond", or "none"), ``fill`` and
+``stroke`` (a color, a theme name such as "ink" or "muted", "data" for the
+node's own color, or "none" for hollow), ``size`` (px).
+
+Edge kinds: ``dash`` ("dashed", "dotted", or an SVG dash pattern),
+``opacity``, ``mid`` ("chevron"), ``end`` ("arrow", "bar", or "circle"),
+``weight`` (a multiple of the edge width), and ``takesColor`` (false for
+edges that carry no confidence, which stay the theme's edge color).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from importlib import resources
+from typing import Any
+
+SECTIONS = ("nodes", "ports", "edges")
+
+Vocabulary = dict[str, dict[str, dict[str, Any]]]
+
+
+def _load() -> dict[str, Vocabulary]:
+    text = resources.files("siftflo").joinpath("presets.json").read_text("utf-8")
+    return json.loads(text)
+
+
+PRESETS: dict[str, Vocabulary] = _load()
+
+# The two presets by name, for extending: each a fresh copy, so an app
+# changing its own can't change siftflo's.
+WORKFLOW: Vocabulary = copy.deepcopy(PRESETS["workflow"])
+PROVENANCE: Vocabulary = copy.deepcopy(PRESETS["provenance"])
+
+
+def preset(name: str) -> Vocabulary:
+    """A copy of the preset named `name` ("workflow" or "provenance")."""
+    if name not in PRESETS:
+        known = ", ".join(sorted(PRESETS))
+        raise KeyError(f"no preset named {name!r}; siftflo has: {known}")
+    return copy.deepcopy(PRESETS[name])
+
+
+def extend(base: Vocabulary, overrides: Vocabulary | None = None) -> Vocabulary:
+    """`base` with `overrides` merged over it, two levels deep, as the canvas
+    merges an app's vocabulary over its preset: each section keeps the base's
+    kinds; each kind the overrides name is the base's spec with the
+    override's fields over it; a kind set to None is removed. Every section
+    keeps a "default" kind. Neither argument is changed.
+
+    >>> mine = extend(PROVENANCE, {"ports": {"weighs": {"shape": "diamond"}}})
+    >>> mine["ports"]["weighs"]
+    {'shape': 'diamond'}
+    """
+    merged: Vocabulary = {}
+    changes_by_section = overrides or {}
+    unknown = set(changes_by_section) - set(SECTIONS)
+    if unknown:
+        raise KeyError(
+            f"a vocabulary has sections {', '.join(SECTIONS)}; "
+            f"not {', '.join(sorted(unknown))}",
+        )
+    for section in SECTIONS:
+        kinds = copy.deepcopy(base.get(section, {}))
+        for name, spec in (changes_by_section.get(section) or {}).items():
+            if spec is None:
+                kinds.pop(name, None)
+            else:
+                kinds[name] = {**kinds.get(name, {}), **copy.deepcopy(spec)}
+        kinds.setdefault("default", {})
+        merged[section] = kinds
+    return merged

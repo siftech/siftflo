@@ -4,6 +4,12 @@ node_modules/
 siftflo/*.js
 siftflo/*.js.map
 siftflo/*.LICENSE.txt
+# ... and what Dash's generator writes from the component's props (also in
+# the wheel, generated in CI).
+siftflo/Flow.py
+siftflo/_imports_.py
+siftflo/metadata.json
+siftflo/package-info.json
 
 # Python
 __pycache__/

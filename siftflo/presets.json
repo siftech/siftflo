@@ -1,0 +1,60 @@
+{
+  "workflow": {
+    "nodes": {
+      "default": {"shape": "card", "family": "doing", "icon": "work"},
+      "task": {"shape": "card", "family": "doing", "icon": "work"},
+      "tool": {"shape": "card", "family": "doing", "icon": "tool"},
+      "model": {"shape": "card", "family": "doing", "icon": "model", "border": "dashed"},
+      "check": {"shape": "card", "family": "judged", "icon": "judged"},
+      "server": {"shape": "glyph", "family": "doing", "icon": "server"},
+      "formula": {"shape": "glyph", "family": "doing", "icon": "formula"},
+      "value": {"shape": "glyph", "family": "known", "icon": "value"},
+      "document": {"shape": "glyph", "family": "known", "icon": "document"},
+      "person": {"shape": "glyph", "family": "known", "icon": "person", "picture": "round"}
+    },
+    "ports": {
+      "default": {"shape": "dot", "fill": "muted"}
+    },
+    "edges": {
+      "default": {},
+      "permitted": {"dash": "dashed"},
+      "implied": {"opacity": 0.28}
+    }
+  },
+  "provenance": {
+    "nodes": {
+      "default": {"shape": "glyph", "family": "known", "icon": "value"},
+      "person": {"shape": "glyph", "family": "known", "icon": "person", "picture": "round"},
+      "organization": {"shape": "glyph", "family": "known", "icon": "organization", "picture": "round"},
+      "software": {"shape": "glyph", "family": "doing", "icon": "model", "picture": "round"},
+      "directive": {"shape": "glyph", "family": "known", "icon": "directive"},
+      "document": {"shape": "glyph", "family": "known", "icon": "document"},
+      "page": {"shape": "glyph", "family": "known", "icon": "page"},
+      "place": {"shape": "glyph", "family": "known", "icon": "place"},
+      "value": {"shape": "glyph", "family": "known", "icon": "value"},
+      "tool": {"shape": "glyph", "family": "doing", "icon": "tool"},
+      "model": {"shape": "glyph", "family": "doing", "icon": "model"},
+      "server": {"shape": "glyph", "family": "doing", "icon": "server"},
+      "formula": {"shape": "glyph", "family": "doing", "icon": "formula"},
+      "activity": {"shape": "card", "family": "doing", "icon": "tool"},
+      "work": {"shape": "card", "family": "doing", "icon": "work", "border": "dashed"},
+      "assessment": {"shape": "card", "family": "judged", "icon": "judged"},
+      "claim": {"shape": "card", "family": "judged", "icon": "judged"}
+    },
+    "ports": {
+      "default": {"shape": "dot", "fill": "muted"},
+      "supports": {"shape": "square", "fill": "ink"},
+      "counters": {"shape": "square", "fill": "none", "stroke": "ink"},
+      "assumes": {"shape": "diamond", "fill": "none", "stroke": "muted"}
+    },
+    "edges": {
+      "default": {},
+      "usage": {},
+      "generation": {"mid": "chevron"},
+      "dependency": {"dash": "dotted", "takesColor": false},
+      "flow": {"takesColor": false},
+      "implied": {"opacity": 0.28},
+      "permitted": {"dash": "dashed"}
+    }
+  }
+}

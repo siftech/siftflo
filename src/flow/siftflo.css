@@ -1,0 +1,368 @@
+/*
+ * siftflo's look, as CSS variables on the frame (.siftflo), light and dark.
+ *
+ * React Flow's own styles sit in the layer xyflow, and siftflo's in the
+ * layer siftflo, declared after it: siftflo's win over React Flow's, and an
+ * app's own (unlayered) CSS wins over both, without fighting specificity.
+ * To restyle, set the variables on .siftflo (or a class of the app's).
+ */
+@layer xyflow, siftflo;
+
+@layer siftflo {
+  .siftflo {
+    --sf-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --sf-ink: #123436;
+    --sf-muted: #4f6567;
+    --sf-line: #d2dcdd;
+    --sf-edge: #8a9b9d;
+    --sf-ground: #f4f7f7;
+    --sf-dots: #d3dcdd;
+    --sf-card: #ffffff;
+    --sf-glyph: #123436;
+    --sf-glyph-ink: #ffffff;
+    --sf-plate: #ffffff;
+    --sf-shadow: rgba(18, 52, 54, 0.07);
+    --sf-selection: #123436;
+    /* How much of a card's data color tints its title row. */
+    --sf-title-tint: 12%;
+
+    position: relative;
+    font-family: var(--sf-font);
+    color: var(--sf-ink);
+    background: var(--sf-ground);
+  }
+
+  .siftflo.sf-dark {
+    --sf-ink: #e4eeef;
+    --sf-muted: #9db2b4;
+    --sf-line: #2e4749;
+    --sf-edge: #6c8486;
+    --sf-ground: #0e1d1f;
+    --sf-dots: #22383a;
+    --sf-card: #162a2c;
+    --sf-glyph: #d5e7e9;
+    --sf-glyph-ink: #0e1d1f;
+    --sf-plate: #e9f1f2;
+    --sf-shadow: rgba(0, 0, 0, 0.3);
+    --sf-selection: #e4eeef;
+    /* Dark cards need more tint to read at a glance (round 7). */
+    --sf-title-tint: 26%;
+  }
+
+  .siftflo .react-flow {
+    --xy-background-color: var(--sf-ground);
+    --xy-node-border-radius: 10px;
+    background: var(--sf-ground);
+  }
+
+  /* React Flow's default node chrome: siftflo's nodes draw their own. */
+  .siftflo .react-flow__node {
+    font-family: var(--sf-font);
+    color: var(--sf-ink);
+  }
+
+  /* ------------------------------------------------------------ cards */
+
+  .siftflo .sf-card {
+    box-sizing: border-box;
+    background: var(--sf-card);
+    border: 1px solid var(--sf-line);
+    border-radius: 10px;
+    box-shadow:
+      0 1px 2px var(--sf-shadow),
+      0 6px 16px var(--sf-shadow);
+    padding-bottom: 6px;
+  }
+
+  .siftflo .sf-card.sf-dashed {
+    border: 1.5px dashed var(--sf-muted);
+  }
+
+  .siftflo .sf-card.sf-colored {
+    border: 2px solid var(--sf-data);
+  }
+
+  .siftflo .sf-card.sf-colored.sf-dashed {
+    border-style: dashed;
+  }
+
+  .siftflo .sf-card-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 10px 0 6px;
+    border-bottom: 1px solid var(--sf-line);
+    border-radius: 9px 9px 0 0;
+    margin-bottom: 4px;
+  }
+
+  .siftflo .sf-colored .sf-card-title {
+    background: color-mix(
+      in srgb,
+      var(--sf-data) var(--sf-title-tint),
+      transparent
+    );
+  }
+
+  .siftflo .sf-badge {
+    flex: none;
+  }
+
+  .siftflo .sf-card-title-text {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A row spans the card, so its port sits on the card's edge. */
+  .siftflo .sf-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 8px;
+    align-items: center;
+    height: 20px;
+    padding: 0 10px;
+  }
+
+  .siftflo .sf-row-label {
+    font-size: 10px;
+    color: var(--sf-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .siftflo .sf-row-value {
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .siftflo .sf-row.sf-output {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .siftflo .sf-output .sf-row-value {
+    font-weight: 600;
+  }
+
+  .siftflo .sf-output .sf-row-label {
+    flex: none;
+  }
+
+  .siftflo .sf-divider {
+    height: 1px;
+    margin: 3px 10px 4px;
+    background: var(--sf-line);
+  }
+
+  .siftflo .sf-note {
+    padding: 2px 10px 0;
+    font-size: 10px;
+    color: var(--sf-muted);
+  }
+
+  .siftflo .react-flow__node.selected .sf-card {
+    outline: 2px solid var(--sf-selection);
+    outline-offset: 3px;
+  }
+
+  /* ------------------------------------------------------------ ports */
+
+  /* A handle is only where its mark is: siftflo draws the mark inside. */
+  .siftflo .react-flow__handle.sf-port {
+    width: 10px;
+    height: 10px;
+    min-width: 0;
+    min-height: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    /* React Flow lets only connectable handles take the pointer; siftflo's
+       ports aren't connectable, but report clicks. */
+    pointer-events: all;
+  }
+
+  .siftflo .react-flow__handle.sf-port-hidden {
+    opacity: 0;
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .siftflo .sf-port-mark {
+    display: block;
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------------ glyphs */
+
+  .siftflo .sf-glyph {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .siftflo .sf-glyph-shape {
+    display: block;
+    overflow: visible;
+  }
+
+  .siftflo .react-flow__node.selected .sf-glyph {
+    outline: 2px solid var(--sf-selection);
+    outline-offset: 3px;
+    border-radius: 50%;
+  }
+
+  .siftflo .sf-picture {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .siftflo .sf-picture-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    border-style: solid;
+  }
+
+  .siftflo .sf-plate {
+    position: relative;
+    box-sizing: border-box;
+    width: 37px;
+    height: 37px;
+    background: var(--sf-plate);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .siftflo .sf-plate-plain {
+    border: 1px solid var(--sf-line);
+  }
+
+  .siftflo .sf-plate img {
+    width: 35px;
+    height: 35px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .siftflo .sf-picture-badge {
+    position: absolute;
+    left: calc(50% + 13px - 7.5px);
+    top: calc(50% + 13px - 7.5px);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--sf-ground);
+  }
+
+  /* A glyph's label: outside it, two lines at most, haloed in the ground's
+     color so edges behind it stay legible. */
+  .siftflo .sf-label {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 2px);
+    transform: translateX(-50%);
+    width: 130px;
+    text-align: center;
+    line-height: 14px;
+    pointer-events: none;
+    text-shadow:
+      0 0 2px var(--sf-ground),
+      0 0 3px var(--sf-ground),
+      0 0 4px var(--sf-ground);
+  }
+
+  .siftflo .sf-label-right {
+    left: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 140px;
+    text-align: left;
+  }
+
+  .siftflo .sf-label-title,
+  .siftflo .sf-label-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .siftflo .sf-label-title {
+    font-size: 10.5px;
+    color: var(--sf-muted);
+  }
+
+  .siftflo .sf-label-value {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--sf-ink);
+  }
+
+  /* ------------------------------------------------------------ edges */
+
+  .siftflo .sf-edge-selected {
+    fill: none;
+    stroke: var(--sf-selection);
+    stroke-opacity: 0.18;
+    stroke-linecap: round;
+  }
+
+  .siftflo .sf-edge-label {
+    position: absolute;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--sf-card);
+    border: 1px solid var(--sf-line);
+    font-size: 10.5px;
+    color: var(--sf-muted);
+    pointer-events: all;
+  }
+
+  /* ------------------------------------------------------------ controls */
+
+  /* React Flow's credit, in the theme's colors (it stays: Scott). */
+  .siftflo .react-flow__attribution {
+    background: color-mix(in srgb, var(--sf-card) 70%, transparent);
+  }
+
+  .siftflo .react-flow__attribution a {
+    color: var(--sf-muted);
+  }
+
+  .siftflo .react-flow__controls,
+  .siftflo .react-flow__minimap {
+    --xy-controls-button-background-color: var(--sf-card);
+    --xy-controls-button-color: var(--sf-ink);
+    --xy-controls-button-border-color: var(--sf-line);
+    --xy-minimap-background-color: var(--sf-card);
+  }
+
+  .siftflo-needs-react {
+    padding: 16px;
+    border: 1px solid #d2dcdd;
+    border-radius: 8px;
+    font: 14px system-ui, sans-serif;
+  }
+}

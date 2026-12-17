@@ -1,0 +1,25 @@
+siftflo
+Copyright 2026 Smart Information Flow Technologies, LLC
+
+siftflo's bundle (siftflo/siftflo.min.js) includes the following packages,
+under their own licenses; their notices are in
+siftflo/siftflo.min.js.LICENSE.txt and in each package's own distribution.
+
+React Flow (@xyflow/react, @xyflow/system), MIT License,
+Copyright (c) 2019-2025 webkid GmbH. https://github.com/xyflow/xyflow
+
+zustand, MIT License, Copyright (c) 2019 Paul Henschel.
+https://github.com/pmndrs/zustand
+
+classcat, MIT License, Copyright (c) Jorge Bucaran.
+https://github.com/jorgebucaran/classcat
+
+d3-color, d3-dispatch, d3-drag, d3-interpolate, d3-selection, d3-timer,
+d3-transition, and d3-zoom, ISC License, Copyright 2010-2026 Mike Bostock;
+d3-ease, BSD 3-Clause License, Copyright 2010-2026 Mike Bostock, which
+includes Robert Penner's easing equations (BSD License, Copyright 2001
+Robert Penner). https://github.com/d3
+
+React's JSX runtime (react), react-compiler-runtime, and prop-types, MIT
+License, Copyright (c) Meta Platforms, Inc. and affiliates.
+https://github.com/facebook/react

@@ -1,0 +1,20 @@
+# Keeps the actions the workflows use, and the JavaScript packages, up to
+# date: a pull request a month for each (grouped), which the Check workflow
+# then checks like any other. Python dependencies are left to poetry.lock
+# and deliberate updates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]  # one pull request for all of them
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      javascript:
+        patterns: ["*"]

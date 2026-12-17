@@ -1,0 +1,48 @@
+# On every push and pull request: the bundle and component classes built
+# from the lock file, then format, lint, and tests (the same `poe check` as
+# locally), and the browser tests in headless Chromium.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: npm ci
+      - run: pip install "poetry>=2.2"
+      - run: poetry install
+      - run: poetry run poe check
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: pip install "poetry>=2.2"
+      - run: poetry install
+      - run: poetry run poe build
+      - run: poetry run playwright install --with-deps chromium
+      - run: poetry run poe test-browser

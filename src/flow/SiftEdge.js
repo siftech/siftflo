@@ -1,0 +1,175 @@
+// An edge, drawn by its kind: plain, dashed, dotted, or faint; with a
+// mid-line chevron (generation, say) or a mark at its end; colored by data
+// (a confidence, fading from its source's color to its target's) only when
+// its kind takes color. Edges that carry no confidence (a semantic
+// dependency, a plain flow) stay the theme's edge color in every view.
+
+import { memo, useId } from "react";
+import { BaseEdge, EdgeLabelRenderer } from "@xyflow/react";
+
+// An edge's width at 1x: colored edges a little heavier than neutral ones,
+// as drawn in the design round; the `edge` measure multiplies both.
+const COLORED_WIDTH = 2;
+const NEUTRAL_WIDTH = 1.6;
+
+// Dash patterns by name, at an edge's own width (dots need round caps).
+const DASHES = { dashed: "4 4", dotted: "0.1 6" };
+
+/**
+ * A left-to-right cubic from (sx, sy) to (tx, ty), its middle point, and
+ * its direction there (a unit vector), for the chevron.
+ */
+export function curve(sx, sy, tx, ty) {
+  const reach = Math.max(Math.abs(tx - sx) / 2, 30);
+  const c1 = [sx + reach, sy];
+  const c2 = [tx - reach, ty];
+  const path = `M${sx} ${sy} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${tx} ${ty}`;
+  // At t = 1/2 a cubic's point is (p0 + 3 p1 + 3 p2 + p3) / 8, and its
+  // direction is (p3 + p2 - p1 - p0).
+  const middle = [
+    (sx + 3 * c1[0] + 3 * c2[0] + tx) / 8,
+    (sy + 3 * c1[1] + 3 * c2[1] + ty) / 8,
+  ];
+  const dx = tx + c2[0] - c1[0] - sx;
+  const dy = ty + c2[1] - c1[1] - sy;
+  const length = Math.hypot(dx, dy) || 1;
+  return { path, middle, direction: [dx / length, dy / length] };
+}
+
+function SiftEdge({ id, sourceX, sourceY, targetX, targetY, data, selected }) {
+  const gradientId = `sf-edge-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const spec = (data && data.spec) || {};
+  const measures = (data && data.measures) || { edge: 1 };
+  const colors = spec.takesColor === false ? [] : colorsOf(data && data.color);
+  const { path, middle, direction } = curve(sourceX, sourceY, targetX, targetY);
+  const width =
+    (colors.length ? COLORED_WIDTH : NEUTRAL_WIDTH) *
+    measures.edge *
+    (spec.weight || 1);
+  let stroke = "var(--sf-edge)";
+  if (colors.length === 1) {
+    stroke = colors[0];
+  } else if (colors.length === 2) {
+    stroke = `url(#${gradientId})`;
+  }
+  const style = {
+    stroke,
+    strokeWidth: width,
+    strokeLinecap: "round",
+    opacity: spec.opacity ?? 1,
+  };
+  if (spec.dash) {
+    style.strokeDasharray = DASHES[spec.dash] || spec.dash;
+  }
+  const markColor = colors[colors.length - 1] || "var(--sf-edge)";
+  return (
+    <>
+      {colors.length === 2 ? (
+        <defs>
+          <linearGradient
+            id={gradientId}
+            gradientUnits="userSpaceOnUse"
+            x1={sourceX}
+            y1={sourceY}
+            x2={targetX}
+            y2={targetY}
+          >
+            <stop offset="0" stopColor={colors[0]} />
+            <stop offset="1" stopColor={colors[1]} />
+          </linearGradient>
+        </defs>
+      ) : null}
+      {selected ? (
+        <path
+          d={path}
+          className="sf-edge-selected"
+          style={{ strokeWidth: width + 6 }}
+        />
+      ) : null}
+      <BaseEdge id={id} path={path} style={style} interactionWidth={16} />
+      {spec.mid === "chevron" ? (
+        <Chevron at={middle} direction={direction} color={markColor} />
+      ) : null}
+      {spec.end ? (
+        <EndMark
+          kind={spec.end}
+          x={targetX}
+          y={targetY}
+          color={markColor}
+          width={width}
+        />
+      ) : null}
+      {data && data.label ? (
+        <EdgeLabelRenderer>
+          <div
+            className="sf-edge-label nodrag nopan"
+            style={{
+              transform: `translate(-50%, -50%) translate(${middle[0]}px, ${middle[1]}px)`,
+            }}
+          >
+            {data.label}
+          </div>
+        </EdgeLabelRenderer>
+      ) : null}
+    </>
+  );
+}
+
+/** An edge's colors: none, one, or a [from, to] pair. */
+function colorsOf(color) {
+  if (!color) {
+    return [];
+  }
+  if (Array.isArray(color)) {
+    return color.filter(Boolean).slice(0, 2);
+  }
+  return [color];
+}
+
+/** A small chevron at the edge's middle, pointing along it ("made by"). */
+function Chevron({ at, direction, color }) {
+  const angle = (Math.atan2(direction[1], direction[0]) * 180) / Math.PI;
+  return (
+    <path
+      d="M-3.5 -5 L3.5 0 L-3.5 5"
+      transform={`translate(${at[0]} ${at[1]}) rotate(${angle})`}
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  );
+}
+
+/** A mark at the edge's end: an arrow, a bar, or an open circle. */
+function EndMark({ kind, x, y, color, width }) {
+  if (kind === "arrow") {
+    return <path d={`M${x - 10} ${y - 5} L${x} ${y} L${x - 10} ${y + 5} Z`} fill={color} />;
+  }
+  if (kind === "bar") {
+    return (
+      <path
+        d={`M${x - 4} ${y - 6} V${y + 6}`}
+        stroke={color}
+        strokeWidth={Math.max(width, 3)}
+        strokeLinecap="round"
+      />
+    );
+  }
+  if (kind === "circle") {
+    return (
+      <circle
+        cx={x - 6}
+        cy={y}
+        r={4}
+        fill="var(--sf-card)"
+        stroke={color}
+        strokeWidth={1.8}
+      />
+    );
+  }
+  return null;
+}
+
+export default memo(SiftEdge);

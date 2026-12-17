@@ -1,0 +1,93 @@
+// Shapes, icons, and measures shared by glyphs, cards, and edges.
+//
+// Every shape is drawn in a 40 x 28 box; every icon in a 14 x 14 box. The
+// numbers are the ones siftflo's look was designed with, so a glyph in an
+// app matches the glyph it was drawn as.
+
+// A family's shape: one per family, the icon says which kind within it.
+export const SHAPES = {
+  doing:
+    "M14 2 H26 A6 6 0 0 1 32 8 V20 A6 6 0 0 1 26 26 H14 A6 6 0 0 1 8 20 V8 A6 6 0 0 1 14 2 Z",
+  known: "M20 1 A13 13 0 1 1 20 27 A13 13 0 1 1 20 1 Z",
+  judged:
+    "M17.4 2.6 Q20 0 22.6 2.6 L32.4 11.4 Q35 14 32.4 16.6 L22.6 25.4 Q20 28 17.4 25.4 L7.6 16.6 Q5 14 7.6 11.4 Z",
+};
+
+// Half of each shape's width and height, from its center (20, 14): where a
+// glyph's edges meet it, and how much room its ring needs.
+export const SHAPE_HALF = {
+  doing: { x: 12, y: 12 },
+  known: { x: 13, y: 13 },
+  judged: { x: 15, y: 14 },
+};
+
+// The built-in icons, by name. An app adds its own as {"path": "..."} in
+// its vocabulary, drawn in the same 14 x 14 box.
+export const ICONS = {
+  person:
+    "M7 6.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M2.5 12.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4",
+  directive: "M2 3h10v6.5H6L3.5 12V9.5H2z",
+  document: "M4 1.5h4.5L11 4v8.5H4z M8.5 1.5V4H11 M5.5 7h4 M5.5 9.5h4",
+  page: "M1.5 3h11v8.5h-11z M1.5 5.5h11",
+  place:
+    "M7 12.5s4-3.8 4-6.8a4 4 0 0 0-8 0c0 3 4 6.8 4 6.8z M7 7.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8z",
+  organization:
+    "M2.5 12.5V3.5h6v9 M8.5 6.5h3v6 M4.5 5.5h2 M4.5 8h2 M4.5 10.5h2 M1.5 12.5h11",
+  tool: "M9.5 1.8a3 3 0 0 0-3.2 4L1.8 10.3a1.1 1.1 0 0 0 1.6 1.6L7.9 7.4a3 3 0 0 0 4-3.2l-1.8 1.8-1.7-.4-.4-1.7z",
+  model:
+    "M4 4h6v6H4z M5.5 2v2 M8.5 2v2 M5.5 10v2 M8.5 10v2 M2 5.5h2 M2 8.5h2 M10 5.5h2 M10 8.5h2",
+  server: "M2.5 2.5h9v4h-9z M2.5 7.5h9v4h-9z M4.5 4.5h1 M4.5 9.5h1",
+  formula: "M9.5 2.5c-2 0-2.5 1-2.8 3L5.8 10c-.3 1.6-.9 2-2.3 2 M4.5 6h5",
+  value: "M5 2L4 12 M10 2L9 12 M2.5 5h10 M2 9h10",
+  judged:
+    "M7 2v10 M3.5 12h7 M2.5 4.5h9 M2.5 4.5L1 8h3z M11.5 4.5L10 8h3z",
+  work: "M7 1.5l1.3 3.7L12 6.5 8.3 7.8 7 11.5 5.7 7.8 2 6.5l3.7-1.3z",
+};
+
+// A confidence ring's width at 1x, in px: the same for every glyph type,
+// icons and pictures alike (round 7 found pictures drawn thinner).
+export const RING = 3.4;
+
+// An icon glyph's ring is its shape, scaled about its center.
+export const RING_SCALE = 1.32;
+
+// A picture: a plate of this radius (half-size, for squares), the picture
+// inside it, and a 2 px gap before the ring.
+export const PLATE = 18.5;
+export const PICTURE_GAP = 2;
+
+// The defaults for the app's measures (the `measures` prop): rings and
+// edges as multiples of their 1x widths (Scott: rings 1.5x, edges 2x).
+export const DEFAULT_MEASURES = { ring: 1.5, edge: 2.0 };
+
+/** The icon's path: a built-in name, or an app's own {path}. */
+export function iconPath(icon) {
+  if (!icon) {
+    return null;
+  }
+  if (typeof icon === "object") {
+    return icon.path || null;
+  }
+  return ICONS[icon] || null;
+}
+
+/**
+ * Where a glyph's edges meet it and how big its box is: half its width and
+ * height from its center, out to its ring's outer edge when it has one, so
+ * edges never end inside a ring (where its gap would show them through).
+ */
+export function glyphExtent(family, picture, colored, ringWeight) {
+  const strokeHalf = (RING * ringWeight) / 2;
+  if (picture) {
+    const outer = colored ? PLATE + PICTURE_GAP + RING * ringWeight : PLATE;
+    return { x: outer, y: outer };
+  }
+  const half = SHAPE_HALF[family] || SHAPE_HALF.known;
+  if (!colored) {
+    return { x: half.x, y: half.y };
+  }
+  return {
+    x: half.x * RING_SCALE + strokeHalf,
+    y: half.y * RING_SCALE + strokeHalf,
+  };
+}
