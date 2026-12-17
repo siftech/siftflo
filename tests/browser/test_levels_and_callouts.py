@@ -43,7 +43,7 @@ def graph():
         {
             "id": "ask",
             "kind": "document",
-            "position": {"x": 0, "y": 400},
+            "position": {"x": 80, "y": 420},
             "title": "request",
         },
         {
@@ -150,17 +150,20 @@ def test_a_level_chosen_by_hand_is_reported_and_kept(serve, page):
 
 
 def test_zooming_out_turns_cards_into_glyphs(serve, page):
+    """Far out, the Task (a container, stepping down like a card) is a
+    glyph, and its steps are hidden inside it."""
     page.goto(serve(layout(minZoom=0.05)))
     page.wait_for_selector(".react-flow__node")
-    assert page.locator(".react-flow__node-card .sf-glyph").count() == 0
+    assert node(page, "task").locator(".sf-glyph").count() == 0
     frame = page.locator(".siftflo").bounding_box()
     page.mouse.move(frame["x"] + 300, frame["y"] + 300)
     for _ in range(10):
         page.mouse.wheel(0, 300)
         page.wait_for_timeout(50)
     page.wait_for_function(
-        "document.querySelectorAll('.react-flow__node-card .sf-glyph').length > 0",
+        "document.querySelector('.react-flow__node[data-id=\"task\"] .sf-glyph')",
     )
+    assert node(page, "lookup").count() == 0
 
 
 def test_a_collapsed_container_hides_its_children(serve, page):
@@ -172,10 +175,9 @@ def test_a_collapsed_container_hides_its_children(serve, page):
     page.wait_for_function(
         "!document.querySelector('.react-flow__node[data-id=\"lookup\"]')",
     )
-    # The edge from outside still reaches the collapsed Task.
-    assert (
-        page.locator('.react-flow__edge[data-id="ask:out->task:question"]').count() == 1
-    )
+    # The edge from outside still reaches the collapsed Task, once React
+    # Flow has measured its ports where they moved.
+    page.wait_for_selector('.react-flow__edge[data-id="ask:out->task:question"]')
     assert page.errors == []
 
 
