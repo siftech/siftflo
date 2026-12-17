@@ -4,8 +4,31 @@
 // its kind takes color. Edges that carry no confidence (a semantic
 // dependency, a plain flow) stay the theme's edge color in every view.
 
-import { memo, useId } from "react";
+import { createContext, memo, useContext, useId } from "react";
 import { BaseEdge, EdgeLabelRenderer } from "@xyflow/react";
+
+// With edge labels shown on hover (`edgeLabels="hover"`), what's hovered
+// and selected: {node, edge, selected (a Set of node ids)}. Null otherwise,
+// so edges don't redraw as the pointer moves.
+export const EdgeLitContext = createContext(null);
+
+/** Whether an edge's label shows when labels show on hover: the edge, or a
+ * node at either end, hovered or selected. */
+function isLit(lit, id, source, target, selected) {
+  if (selected) {
+    return true;
+  }
+  if (!lit) {
+    return false;
+  }
+  return (
+    lit.edge === id ||
+    lit.node === source ||
+    lit.node === target ||
+    lit.selected.has(source) ||
+    lit.selected.has(target)
+  );
+}
 
 // An edge's width at 1x: colored edges a little heavier than neutral ones,
 // as drawn in the design round; the `edge` measure multiplies both.
@@ -36,7 +59,18 @@ export function curve(sx, sy, tx, ty) {
   return { path, middle, direction: [dx / length, dy / length] };
 }
 
-function SiftEdge({ id, sourceX, sourceY, targetX, targetY, data, selected }) {
+function SiftEdge({
+  id,
+  source,
+  target,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  data,
+  selected,
+}) {
+  const lit = useContext(EdgeLitContext);
   const gradientId = `sf-edge-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const spec = (data && data.spec) || {};
   const measures = (data && data.measures) || { edge: 1 };
@@ -105,7 +139,15 @@ function SiftEdge({ id, sourceX, sourceY, targetX, targetY, data, selected }) {
       {data && data.label ? (
         <EdgeLabelRenderer>
           <div
-            className="sf-edge-label nodrag nopan"
+            className={[
+              "sf-edge-label",
+              "nodrag",
+              "nopan",
+              isLit(lit, id, source, target, selected) ? "sf-lit" : "",
+              // A muted edge's label is muted with it (it's drawn apart from
+              // the edge, so the edge's class can't reach it), unless chosen.
+              data.muted && !selected ? "sf-muted" : "",
+            ].join(" ")}
             style={{
               transform: `translate(-50%, -50%) translate(${middle[0]}px, ${middle[1]}px)`,
             }}

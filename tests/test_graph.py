@@ -300,3 +300,18 @@ def test_a_container_s_border_ports_face_both_ways():
     graph.add_edge("inside", "group", target_port="answer")  # out from inside
     graph.add_edge("group", "outside", source_port="answer")  # on to outside
     assert graph.check() == []
+
+
+def test_muted_and_class_names_are_written_as_the_canvas_names_them():
+    graph = ProvenanceGraph()
+    graph.add_glyph("rate", kind="value", muted=True, class_name="app-rate")
+    graph.add_card("claim", kind="claim", muted=False)
+    graph.add_container("group", kind="group", muted=True)
+    link = graph.add_edge("rate", "claim", muted=True, class_name="app-link")
+    assert graph.nodes[0]["muted"] is True
+    assert graph.nodes[0]["className"] == "app-rate"
+    assert graph.nodes[1]["muted"] is False
+    assert graph.nodes[2]["muted"] is True
+    edge = graph.edges[0]
+    assert (edge["id"], edge["muted"], edge["className"]) == (link, True, "app-link")
+    assert graph.check() == []

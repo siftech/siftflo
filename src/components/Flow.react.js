@@ -32,6 +32,8 @@ export default function Flow({
   onlyRenderVisible = false,
   levelZoom = { compact: 0.55, glyph: 0.3 },
   calloutMode = "shown",
+  edgeLabels = "always",
+  portLabels = "always",
   className,
   style,
   setProps,
@@ -65,6 +67,8 @@ export default function Flow({
         onlyRenderVisible={onlyRenderVisible}
         levelZoom={levelZoom}
         calloutMode={calloutMode}
+        edgeLabels={edgeLabels}
+        portLabels={portLabels}
         className={className}
         style={style}
         setProps={setProps}
@@ -114,14 +118,17 @@ Flow.propTypes = {
    * and its inputs and outputs are ports on its border, facing both ways.
    * `shape`, `icon`, `picture`, `border`, and `width` override the kind's.
    * `data` is the app's own: the canvas ignores it and sends it back with
-   * the node's clicks.
+   * the node's clicks. `muted` draws it faint (whole again while hovered or
+   * selected; a muted container mutes what's inside), and `className` is
+   * added to its element, for what the vocabulary can't say.
    *
    * `edges`: each has a `source` and a `target` (node ids), and may name a
    * `sourcePort` (an output's id; "out", the node itself, by default) and a
    * `targetPort` (an input's id; "in" by default), a `kind` from the
    * vocabulary's edges, a `color` (one, or [from, to], used only when the
    * kind takes color), a `label`, an `id` (by default
-   * "source:sourcePort->target:targetPort"), and `data`, the app's own.
+   * "source:sourcePort->target:targetPort"), `data` (the app's own),
+   * `muted`, and `className`, as a node's.
    *
    * `callouts`: notes on the canvas, each {id, text, anchor, kind, author,
    * offset, hidden}: `anchor` is {"node": id}, {"node": id, "port": id}, or
@@ -166,6 +173,8 @@ Flow.propTypes = {
         parent: PropTypes.string,
         height: PropTypes.number,
         data: PropTypes.any,
+        muted: PropTypes.bool,
+        className: PropTypes.string,
       }),
     ),
     edges: PropTypes.arrayOf(
@@ -179,6 +188,8 @@ Flow.propTypes = {
         color: dataColor,
         label: PropTypes.string,
         data: PropTypes.any,
+        muted: PropTypes.bool,
+        className: PropTypes.string,
       }),
     ),
     callouts: PropTypes.arrayOf(
@@ -271,6 +282,20 @@ Flow.propTypes = {
    * "list" (numbered marks, the notes listed at the canvas's edge).
    */
   calloutMode: PropTypes.oneOf(["shown", "hidden", "hover", "list"]),
+
+  /**
+   * How edge labels show: "always", "hover" (while the edge, or a node at
+   * either end, is hovered or selected), or "off". Switching redraws
+   * nothing.
+   */
+  edgeLabels: PropTypes.oneOf(["always", "hover", "off"]),
+
+  /**
+   * How labels drawn outside a node show (a container's border ports):
+   * "always", "hover" (while the node is hovered or selected), or "off".
+   * A card's rows are its content, and always show.
+   */
+  portLabels: PropTypes.oneOf(["always", "hover", "off"]),
 
   /** CSS classes on the frame, beside "siftflo". */
   className: PropTypes.string,

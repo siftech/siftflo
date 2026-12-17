@@ -22,6 +22,7 @@ from __future__ import annotations
 from importlib import metadata as _metadata
 from typing import Any
 
+from siftflo.geometry import label_box, node_size
 from siftflo.graph import (
     FlowGraph,
     ProvenanceGraph,
@@ -69,6 +70,8 @@ __all__ = [
     "check_graph",
     "edge_id",
     "extend",
+    "label_box",
+    "node_size",
     "preset",
     "row",
 ]

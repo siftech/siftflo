@@ -16,10 +16,10 @@ import {
 import CardNode from "./CardNode";
 import ContainerNode from "./ContainerNode";
 import GlyphNode from "./GlyphNode";
-import SiftEdge from "./SiftEdge";
+import SiftEdge, { EdgeLitContext } from "./SiftEdge";
 import { CalloutLayer } from "./Callouts";
 import { buildGraph, checkCallouts } from "./graph";
-import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES } from "./geometry";
+import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES, sizeVariables } from "./geometry";
 import { DEFAULT_LABELS, LabelsContext } from "./labels";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
@@ -31,6 +31,11 @@ const NODE_TYPES = { card: CardNode, glyph: GlyphNode, container: ContainerNode 
 const EDGE_TYPES = { siftflo: SiftEdge };
 const NO_CALLOUTS = [];
 const NO_GRAPH = {};
+// The measures that size nodes, as CSS variables on the frame (from
+// geometry.json, which Python reads too).
+const SIZE_VARIABLES = sizeVariables();
+// How edge and port labels show: always, while hovered or selected, or not.
+const LABEL_MODES = ["always", "hover", "off"];
 
 /** The page's color scheme, followed live, for colorMode "system". */
 function useSystemDark() {
@@ -300,6 +305,42 @@ export default function Canvas(props) {
     [report],
   );
 
+  // Labels on hover: what's hovered, kept only in that mode, so edges
+  // don't redraw as the pointer moves otherwise.
+  const edgeLabels = LABEL_MODES.includes(props.edgeLabels) ? props.edgeLabels : "always";
+  const portLabels = LABEL_MODES.includes(props.portLabels) ? props.portLabels : "always";
+  const hoverLabels = edgeLabels === "hover";
+  const [hovered, setHovered] = useState({ node: null, edge: null });
+  const hover = useCallback(
+    (change) => setHovered((before) => ({ ...before, ...change })),
+    [],
+  );
+  const onNodeMouseEnter = useCallback(
+    (_event, node) => hoverLabels && hover({ node: node.id }),
+    [hoverLabels, hover],
+  );
+  const onNodeMouseLeave = useCallback(
+    () => hoverLabels && hover({ node: null }),
+    [hoverLabels, hover],
+  );
+  const onEdgeMouseEnter = useCallback(
+    (_event, edge) => hoverLabels && hover({ edge: edge.id }),
+    [hoverLabels, hover],
+  );
+  const onEdgeMouseLeave = useCallback(
+    () => hoverLabels && hover({ edge: null }),
+    [hoverLabels, hover],
+  );
+  const lit = useMemo(() => {
+    if (!hoverLabels) {
+      return null;
+    }
+    const selected = new Set(
+      nodes.filter((node) => node.selected).map((node) => node.id),
+    );
+    return { ...hovered, selected };
+  }, [hoverLabels, hovered, nodes]);
+
   // Callouts: where people dragged them, and which are open.
   const [offsets, setOffsets] = useState({});
   const [opened, setOpened] = useState(() => new Set());
@@ -334,61 +375,73 @@ export default function Canvas(props) {
   const frameStyle = {
     width: "100%",
     height: 480,
+    ...SIZE_VARIABLES,
     ...(style || {}),
   };
-  const frameClasses = ["siftflo", dark ? "sf-dark" : "sf-light"];
+  const frameClasses = [
+    "siftflo",
+    dark ? "sf-dark" : "sf-light",
+    `sf-edge-labels-${edgeLabels}`,
+    `sf-port-labels-${portLabels}`,
+  ];
   if (className) {
     frameClasses.push(className);
   }
   return (
     <LabelsContext.Provider value={labels}>
-      <PortClickContext.Provider value={onPortClick}>
-        <LevelContext.Provider value={chooseLevel}>
-          <div id={props.id} className={frameClasses.join(" ")} style={frameStyle}>
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={NODE_TYPES}
-              edgeTypes={EDGE_TYPES}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onNodeClick={onNodeClick}
-              onNodeDoubleClick={onNodeDoubleClick}
-              onEdgeClick={onEdgeClick}
-              onPaneClick={onPaneClick}
-              onSelectionChange={onSelectionChange}
-              colorMode={dark ? "dark" : "light"}
-              fitView={props.fitView}
-              minZoom={props.minZoom}
-              maxZoom={props.maxZoom}
-              nodesDraggable={props.nodesDraggable}
-              nodesConnectable={false}
-              selectNodesOnDrag={props.selectOnDrag}
-              onlyRenderVisibleElements={props.onlyRenderVisible}
-              zoomOnDoubleClick={false}
-            >
-              {props.background ? (
-                <Background gap={20} size={1} color="var(--sf-dots)" />
-              ) : null}
-              {props.controls ? <Controls showInteractive={false} /> : null}
-              {props.minimap ? <MiniMap pannable zoomable /> : null}
-              {graph.callouts.length ? (
-                <CalloutLayer
-                  callouts={graph.callouts}
-                  mode={props.calloutMode}
-                  edges={edges}
-                  offsets={offsets}
-                  opened={opened}
-                  farOut={zoomLevel === "glyph"}
-                  onMove={moveCallout}
-                  onToggle={toggleCallout}
-                  onClick={clickCallout}
-                />
-              ) : null}
-            </ReactFlow>
-          </div>
-        </LevelContext.Provider>
-      </PortClickContext.Provider>
+      <EdgeLitContext.Provider value={lit}>
+        <PortClickContext.Provider value={onPortClick}>
+          <LevelContext.Provider value={chooseLevel}>
+            <div id={props.id} className={frameClasses.join(" ")} style={frameStyle}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={NODE_TYPES}
+                edgeTypes={EDGE_TYPES}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onNodeClick={onNodeClick}
+                onNodeDoubleClick={onNodeDoubleClick}
+                onEdgeClick={onEdgeClick}
+                onPaneClick={onPaneClick}
+                onSelectionChange={onSelectionChange}
+                onNodeMouseEnter={onNodeMouseEnter}
+                onNodeMouseLeave={onNodeMouseLeave}
+                onEdgeMouseEnter={onEdgeMouseEnter}
+                onEdgeMouseLeave={onEdgeMouseLeave}
+                colorMode={dark ? "dark" : "light"}
+                fitView={props.fitView}
+                minZoom={props.minZoom}
+                maxZoom={props.maxZoom}
+                nodesDraggable={props.nodesDraggable}
+                nodesConnectable={false}
+                selectNodesOnDrag={props.selectOnDrag}
+                onlyRenderVisibleElements={props.onlyRenderVisible}
+                zoomOnDoubleClick={false}
+              >
+                {props.background ? (
+                  <Background gap={20} size={1} color="var(--sf-dots)" />
+                ) : null}
+                {props.controls ? <Controls showInteractive={false} /> : null}
+                {props.minimap ? <MiniMap pannable zoomable /> : null}
+                {graph.callouts.length ? (
+                  <CalloutLayer
+                    callouts={graph.callouts}
+                    mode={props.calloutMode}
+                    edges={edges}
+                    offsets={offsets}
+                    opened={opened}
+                    farOut={zoomLevel === "glyph"}
+                    onMove={moveCallout}
+                    onToggle={toggleCallout}
+                    onClick={clickCallout}
+                  />
+                ) : null}
+              </ReactFlow>
+            </div>
+          </LevelContext.Provider>
+        </PortClickContext.Provider>
+      </EdgeLitContext.Provider>
     </LabelsContext.Provider>
   );
 }

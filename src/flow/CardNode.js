@@ -14,7 +14,7 @@ import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import { GlyphLevel, IconShape, Label } from "./GlyphNode";
-import { glyphExtent } from "./geometry";
+import { GEOMETRY, glyphExtent } from "./geometry";
 
 function CardNode({ id, data, selected }) {
   const [hovered, setHovered] = useState(false);
@@ -37,8 +37,10 @@ function CardNode({ id, data, selected }) {
   if (level === "compact") {
     classes.push("sf-compact");
   }
-  const width = data.width && !container ? data.width : spec.width || 220;
-  const style = { width: container ? 220 : width };
+  const width =
+    data.width && !container ? data.width : spec.width || GEOMETRY.card.width;
+  // A collapsed container is a card of its own width, whatever its area's.
+  const style = { width: container ? GEOMETRY.container.collapsedWidth : width };
   if (color) {
     style["--sf-data"] = Array.isArray(color) ? color[0] : color;
   }
@@ -109,7 +111,11 @@ function CardNode({ id, data, selected }) {
             </div>
           ))
         : null}
-      {full && data.note ? <div className="sf-note">{data.note}</div> : null}
+      {full && data.note ? (
+        <div className="sf-note" title={data.note}>
+          {data.note}
+        </div>
+      ) : null}
       <Badge badge={data.badge} x={style.width - 4} y={4} />
     </div>
   );

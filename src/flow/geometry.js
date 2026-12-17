@@ -2,7 +2,13 @@
 //
 // Every shape is drawn in a 40 x 28 box; every icon in a 14 x 14 box. The
 // numbers are the ones siftflo's look was designed with, so a glyph in an
-// app matches the glyph it was drawn as.
+// app matches the glyph it was drawn as. The measures that size a node come
+// from geometry.json, which Python reads too (siftflo.geometry), so a size
+// worked out in Python is the size drawn.
+
+import GEOMETRY from "../../siftflo/geometry.json";
+
+export { GEOMETRY };
 
 // A family's shape: one per family, the icon says which kind within it.
 export const SHAPES = {
@@ -15,11 +21,7 @@ export const SHAPES = {
 
 // Half of each shape's width and height, from its center (20, 14): where a
 // glyph's edges meet it, and how much room its ring needs.
-export const SHAPE_HALF = {
-  doing: { x: 12, y: 12 },
-  known: { x: 13, y: 13 },
-  judged: { x: 15, y: 14 },
-};
+export const SHAPE_HALF = GEOMETRY.glyph.half;
 
 // The built-in icons, by name. An app adds its own as {"path": "..."} in
 // its vocabulary, drawn in the same 14 x 14 box.
@@ -46,18 +48,50 @@ export const ICONS = {
 
 // A confidence ring's width at 1x, in px: the same for every glyph type,
 // icons and pictures alike (round 7 found pictures drawn thinner).
-export const RING = 3.4;
+export const RING = GEOMETRY.glyph.ring;
 
 // An icon glyph's ring is its shape, scaled about its center.
-export const RING_SCALE = 1.32;
+export const RING_SCALE = GEOMETRY.glyph.ringScale;
 
 // A picture: a plate of this radius (half-size, for squares), the picture
 // inside it, and a 2 px gap before the ring.
-export const PLATE = 18.5;
-export const PICTURE_GAP = 2;
+export const PLATE = GEOMETRY.glyph.plate;
+export const PICTURE_GAP = GEOMETRY.glyph.pictureGap;
 
-// A stack's layers step up and to the right by this much each (px).
-export const STACK_STEP = 5;
+// A stack's layers step up and to the right by this much each (px), two
+// layers at most behind its front.
+export const STACK_STEP = GEOMETRY.glyph.stackStep;
+export const STACK_LAYERS_MAX = GEOMETRY.glyph.stackLayersMax;
+
+/**
+ * The measures that size cards, labels, and containers, as CSS variables
+ * on the frame: siftflo.css reads them, never numbers of its own.
+ */
+export function sizeVariables() {
+  const { card, container, label } = GEOMETRY;
+  return {
+    "--sf-card-width": `${card.width}px`,
+    "--sf-title-height": `${card.title}px`,
+    "--sf-title-gap": `${card.titleGap}px`,
+    "--sf-row-height": `${card.row}px`,
+    "--sf-divider-above": `${card.dividerAbove}px`,
+    "--sf-divider-line": `${card.dividerLine}px`,
+    "--sf-divider-below": `${card.dividerBelow}px`,
+    "--sf-note-pad": `${card.notePad}px`,
+    "--sf-note-line": `${card.noteLine}px`,
+    "--sf-note-lines": String(card.noteLines),
+    "--sf-card-bottom": `${card.bottom}px`,
+    "--sf-border-solid": `${card.border.solid}px`,
+    "--sf-border-dashed": `${card.border.dashed}px`,
+    "--sf-border-colored": `${card.border.colored}px`,
+    "--sf-label-line": `${label.line}px`,
+    "--sf-label-below-width": `${label.below.width}px`,
+    "--sf-label-below-gap": `${label.below.gap}px`,
+    "--sf-label-right-width": `${label.right.width}px`,
+    "--sf-label-right-gap": `${label.right.gap}px`,
+    "--sf-container-collapsed-width": `${container.collapsedWidth}px`,
+  };
+}
 
 // The zooms below which cards step down a level of detail, by default:
 // compact (the title row alone) below 0.55, a glyph below 0.3.
@@ -65,7 +99,7 @@ export const DEFAULT_LEVEL_ZOOM = { compact: 0.55, glyph: 0.3 };
 
 // The defaults for the app's measures (the `measures` prop): rings and
 // edges as multiples of their 1x widths (Scott: rings 1.5x, edges 2x).
-export const DEFAULT_MEASURES = { ring: 1.5, edge: 2.0 };
+export const DEFAULT_MEASURES = GEOMETRY.measures;
 
 /** The icon's path: a built-in name, or an app's own {path}. */
 export function iconPath(icon) {

@@ -14,6 +14,7 @@ COMPLETE = [
     "siftflo/__init__.py",
     "siftflo/presets.py",
     "siftflo/presets.json",
+    "siftflo/geometry.json",
     "siftflo/siftflo.min.js",
     "siftflo/siftflo.min.js.map",
     "siftflo/siftflo.min.js.LICENSE.txt",

@@ -5,7 +5,7 @@
 // loop on such edges). Duplicate ids, unknown kinds, a missing parent, and a
 // callout anchored to nothing are reported too.
 
-import { glyphExtent, STACK_STEP } from "./geometry";
+import { GEOMETRY, glyphExtent, STACK_LAYERS_MAX, STACK_STEP } from "./geometry";
 import { kindSpec } from "./vocabulary";
 
 // Every node has these two ports besides its rows: edges into and out of
@@ -108,8 +108,8 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
     if (shape === "container") {
       // A container's size is the app's: its children are laid out in it.
       flowNode.style = {
-        width: node.width || spec.width || 420,
-        height: node.height || 260,
+        width: node.width || spec.width || GEOMETRY.container.width,
+        height: node.height || GEOMETRY.container.height,
       };
     }
     if (shape === "glyph") {
@@ -134,6 +134,10 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
     if (node.parent !== undefined && node.parent !== null) {
       flowNode.parentId = String(node.parent);
     }
+    const classes = classesOf(node);
+    if (classes) {
+      flowNode.className = classes;
+    }
     nodes.push(flowNode);
   }
   // A parent must exist and be a container, or the child is drawn on its own.
@@ -151,6 +155,7 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       delete node.parentId;
     }
   }
+  muteInside(nodes);
 
   const edges = [];
   const edgeIds = new Set();
@@ -182,7 +187,7 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
     const spec = kindSpec(vocabulary, "edges", edge.kind, problems, {
       edge: id,
     });
-    edges.push({
+    const flowEdge = {
       id,
       source,
       target,
@@ -195,18 +200,52 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
         label: edge.label,
         measures,
         data: edge.data,  // the app's own, sent back in clickedEdge
+        muted: Boolean(edge.muted),
       },
-    });
+    };
+    const classes = classesOf(edge);
+    if (classes) {
+      flowEdge.className = classes;
+    }
+    edges.push(flowEdge);
   }
   markAlternatives(edges);
   liftEdgesInContainers(edges, nodes);
   return { nodes: parentsFirst(nodes), edges };
 }
 
+/** A node's or edge's classes: the app's own (`className`), and siftflo's
+ * for a muted one. */
+function classesOf(item) {
+  const classes = [];
+  if (item.className) {
+    classes.push(String(item.className));
+  }
+  if (item.muted) {
+    classes.push("sf-muted");
+  }
+  return classes.join(" ");
+}
+
+/** A muted container mutes what's inside it, at every depth. */
+function muteInside(nodes) {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const isMuted = (node) => (node.className || "").split(" ").includes("sf-muted");
+  for (const node of nodes) {
+    let parent = node.parentId && byId.get(node.parentId);
+    while (parent && !isMuted(node)) {
+      if (isMuted(parent)) {
+        node.className = node.className ? `${node.className} sf-muted` : "sf-muted";
+      }
+      parent = parent.parentId && byId.get(parent.parentId);
+    }
+  }
+}
+
 /** How many layers a stack of `count` draws behind its front: two at most. */
 export function stackLayers(count) {
   const number = Number(count) || 0;
-  return number > 1 ? Math.min(number - 1, 2) : 0;
+  return number > 1 ? Math.min(number - 1, STACK_LAYERS_MAX) : 0;
 }
 
 /**

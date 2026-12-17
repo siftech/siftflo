@@ -8,8 +8,32 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.4.0 (2026-12-17)
+
+### Added
+
+- Sizes in Python, for laying out (`siftflo.geometry`): `node_size` and
+  `label_box`, and `FlowGraph.node_size(id)`, `FlowGraph.label_box(id)`,
+  and `FlowGraph.node(id)`. A node's width and height as drawn, at its
+  level or one given: a card's from its title, rows, divider, note, and
+  border; a container's area, or collapsed, a card; a glyph's out to its
+  ring and stack; and the room a glyph's label takes outside it. The
+  measures live in `siftflo/geometry.json`, which the canvas reads too
+  (cards', labels', and containers' sizes as CSS variables on the frame),
+  and a browser test holds Python to the drawn size within a pixel.
+- `edgeLabels` and `portLabels`: `"always"` (as before), `"hover"` (an
+  edge's label while it, or a node at either end, is hovered or selected;
+  a container's border-port labels while it is), or `"off"`. Switching
+  redraws nothing.
+- `muted`, on a node or an edge: drawn faint (`--sf-muted-opacity`),
+  whole again while hovered or selected; a muted container mutes what's
+  inside it. `className`, on a node or an edge, added to its element. The
+  builders take `muted=` and `class_name=`.
+
 ### Changed
 
+- A card's note is clamped at three lines (its whole text on hover), so a
+  card's height has a most Python can work out.
 - The README's badges read PyPI now that siftflo is there: its version,
   and the Python versions its classifiers name.
 

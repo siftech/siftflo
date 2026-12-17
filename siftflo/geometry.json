@@ -1,0 +1,48 @@
+{
+  "_about": "siftflo's measures, in px, read by the canvas (geometry.js: the glyphs' shapes, and the cards' as CSS variables on the frame) and by Python (siftflo.geometry: node_size, label_box), so a size worked out in Python is the size drawn. Change them here, never in the CSS.",
+  "measures": {
+    "ring": 1.5,
+    "edge": 2.0
+  },
+  "card": {
+    "width": 220,
+    "title": 34,
+    "titleGap": 4,
+    "row": 20,
+    "dividerAbove": 3,
+    "dividerLine": 1,
+    "dividerBelow": 4,
+    "notePad": 2,
+    "noteLine": 13,
+    "noteLines": 3,
+    "bottom": 6,
+    "border": {
+      "solid": 1,
+      "dashed": 1.5,
+      "colored": 2
+    }
+  },
+  "container": {
+    "width": 420,
+    "height": 260,
+    "collapsedWidth": 220
+  },
+  "glyph": {
+    "ring": 3.4,
+    "ringScale": 1.32,
+    "plate": 18.5,
+    "pictureGap": 2,
+    "stackStep": 5,
+    "stackLayersMax": 2,
+    "half": {
+      "doing": {"x": 12, "y": 12},
+      "known": {"x": 13, "y": 13},
+      "judged": {"x": 15, "y": 14}
+    }
+  },
+  "label": {
+    "line": 14,
+    "below": {"width": 130, "gap": 2},
+    "right": {"width": 140, "gap": 6}
+  }
+}

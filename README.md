@@ -123,6 +123,35 @@ leaves it. Collapsed, a container is a card whose rows are its border ports.
 A glyph's `stack` draws a few alike as layers; a node's `badge`
 (`{"text": "2", "color": ..., "title": ...}`) sits at its upper right.
 
+A node or edge that's `muted` is drawn faint (off the path a reader follows,
+switched off, filtered but kept), whole again while hovered or selected; a
+muted container mutes what's inside it. A `className` is added to a node's
+or edge's element, for what the vocabulary can't say.
+
+## Sizes, for laying out
+
+siftflo places nothing: positions are the app's. To place nodes without
+overlap before the browser draws them, `graph.node_size(id)` gives a node's
+width and height as drawn (at its level, or `level=`), and
+`graph.label_box(id)` the room a glyph's label takes outside it, from its
+center. A card's height is exact but for a note, which wraps up to three
+lines: a card with one is given its note's most. The measures live in
+`geometry.json`, which the canvas reads too, and a browser test holds the
+two to within a pixel.
+
+```python
+width, height = graph.node_size("claim")  # a card: from its top-left corner
+room = graph.label_box("rate")  # a glyph's label: {x, y, width, height}
+```
+
+## Labels
+
+Edge labels, and labels drawn outside a node (a container's border ports),
+show `"always"`, while hovered or selected (`"hover"`: an edge's label while
+it, or a node at either end, is), or `"off"`: `edgeLabels` and
+`portLabels`. Switching redraws nothing. A card's rows are its content, and
+always show.
+
 ## Callouts
 
 Notes on the canvas, anchored to a node, a port, or an edge:

@@ -40,8 +40,7 @@ def test_the_check_badge_names_a_workflow_that_exists():
 
 def test_the_pypi_badges_read_siftflo_s_own_page():
     # siftflo is on PyPI (0.3.0 was the first release): its version, and
-    # the Python versions its classifiers name, come from there, as
-    # sifti's do.
+    # the Python versions its classifiers name, come from there.
     assert "https://img.shields.io/pypi/v/siftflo" in README
     assert "https://img.shields.io/pypi/pyversions/siftflo" in README
     assert "required-version-toml" not in README

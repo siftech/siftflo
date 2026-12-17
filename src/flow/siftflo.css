@@ -25,6 +25,8 @@
     --sf-selection: #123436;
     /* How much of a card's data color tints its title row. */
     --sf-title-tint: 12%;
+    /* How strongly a muted node or edge is drawn. */
+    --sf-muted-opacity: 0.35;
 
     position: relative;
     font-family: var(--sf-font);
@@ -66,20 +68,20 @@
   .siftflo .sf-card {
     box-sizing: border-box;
     background: var(--sf-card);
-    border: 1px solid var(--sf-line);
+    border: var(--sf-border-solid) solid var(--sf-line);
     border-radius: 10px;
     box-shadow:
       0 1px 2px var(--sf-shadow),
       0 6px 16px var(--sf-shadow);
-    padding-bottom: 6px;
+    padding-bottom: var(--sf-card-bottom);
   }
 
   .siftflo .sf-card.sf-dashed {
-    border: 1.5px dashed var(--sf-muted);
+    border: var(--sf-border-dashed) dashed var(--sf-muted);
   }
 
   .siftflo .sf-card.sf-colored {
-    border: 2px solid var(--sf-data);
+    border: var(--sf-border-colored) solid var(--sf-data);
   }
 
   .siftflo .sf-card.sf-colored.sf-dashed {
@@ -91,12 +93,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 34px;
+    height: var(--sf-title-height);
     box-sizing: border-box;
     padding: 0 10px 0 6px;
     border-bottom: 1px solid var(--sf-line);
     border-radius: 9px 9px 0 0;
-    margin-bottom: 4px;
+    margin-bottom: var(--sf-title-gap);
   }
 
   .siftflo .sf-colored .sf-card-title {
@@ -128,7 +130,7 @@
     grid-template-columns: 74px 1fr;
     gap: 8px;
     align-items: center;
-    height: 20px;
+    height: var(--sf-row-height);
     padding: 0 10px;
   }
 
@@ -164,14 +166,21 @@
   }
 
   .siftflo .sf-divider {
-    height: 1px;
-    margin: 3px 10px 4px;
+    height: var(--sf-divider-line);
+    margin: var(--sf-divider-above) 10px var(--sf-divider-below);
     background: var(--sf-line);
   }
 
+  /* A note: clamped to its lines (its whole text on hover), so a card's
+     height has a most it can be, which Python can work out. */
   .siftflo .sf-note {
-    padding: 2px 10px 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--sf-note-lines);
+    overflow: hidden;
+    padding: var(--sf-note-pad) 10px 0;
     font-size: 10px;
+    line-height: var(--sf-note-line);
     color: var(--sf-muted);
   }
 
@@ -281,11 +290,11 @@
   .siftflo .sf-label {
     position: absolute;
     left: 50%;
-    top: calc(100% + 2px);
+    top: calc(100% + var(--sf-label-below-gap));
     transform: translateX(-50%);
-    width: 130px;
+    width: var(--sf-label-below-width);
     text-align: center;
-    line-height: 14px;
+    line-height: var(--sf-label-line);
     pointer-events: none;
     text-shadow:
       0 0 2px var(--sf-ground),
@@ -294,10 +303,10 @@
   }
 
   .siftflo .sf-label-right {
-    left: calc(100% + 6px);
+    left: calc(100% + var(--sf-label-right-gap));
     top: 50%;
     transform: translateY(-50%);
-    width: 140px;
+    width: var(--sf-label-right-width);
     text-align: left;
   }
 
@@ -338,6 +347,44 @@
     font-size: 10.5px;
     color: var(--sf-muted);
     pointer-events: all;
+  }
+
+  /* ------------------------------------------------------------ labels */
+
+  /* Edge labels and port labels (a container's border ports): always,
+     while hovered or selected (edgeLabels, portLabels "hover"), or not. A
+     classes-only switch: the graph isn't redrawn. */
+  .siftflo.sf-edge-labels-off .sf-edge-label,
+  .siftflo.sf-edge-labels-hover .sf-edge-label:not(.sf-lit) {
+    visibility: hidden;
+  }
+
+  .siftflo.sf-port-labels-off .sf-border-label,
+  .siftflo.sf-port-labels-hover .sf-border-label {
+    visibility: hidden;
+  }
+
+  .siftflo.sf-port-labels-hover .react-flow__node:hover .sf-border-label,
+  .siftflo.sf-port-labels-hover .react-flow__node.selected .sf-border-label {
+    visibility: visible;
+  }
+
+  /* ------------------------------------------------------------ muted */
+
+  /* Set apart without changing what it means (off the path, switched off,
+     filtered but kept): faint, but whole again while hovered or chosen. */
+  .siftflo .react-flow__node.sf-muted,
+  .siftflo .react-flow__edge.sf-muted,
+  .siftflo .sf-edge-label.sf-muted {
+    opacity: var(--sf-muted-opacity);
+    transition: opacity 120ms;
+  }
+
+  .siftflo .react-flow__node.sf-muted:hover,
+  .siftflo .react-flow__node.sf-muted.selected,
+  .siftflo .react-flow__edge.sf-muted:hover,
+  .siftflo .react-flow__edge.sf-muted.selected {
+    opacity: 1;
   }
 
   /* ------------------------------------------------------------ levels */

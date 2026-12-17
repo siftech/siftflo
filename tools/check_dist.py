@@ -27,6 +27,7 @@ REQUIRED = {
     "siftflo/__init__.py": 1,
     "siftflo/presets.py": 1,
     "siftflo/presets.json": 1,
+    "siftflo/geometry.json": 1,
     "siftflo/siftflo.min.js": 1,
     # The bundled packages' licenses (React Flow's, zustand's, ...), as
     # tools/third_party.py gathers them; NOTICE names them too.

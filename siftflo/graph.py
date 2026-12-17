@@ -41,6 +41,7 @@ import copy
 from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar
 
+from siftflo import geometry
 from siftflo.presets import Vocabulary, extend, preset
 
 # Every node has these two ports besides its rows: edges into and out of the
@@ -218,12 +219,15 @@ class FlowGraph:
         parent: str | None = None,
         width: float | None = None,
         data: Any = None,
+        muted: bool | None = None,
+        class_name: str | None = None,
         **extra: Any,
     ) -> str:
         """Add a card: a title row, then rows of inputs (ports on its left)
         and outputs (on its right), from :func:`row`. `at` is its top-left
-        corner (relative to its `parent` container, if it has one). `extra`
-        passes fields the canvas takes under its own names.
+        corner (relative to its `parent` container, if it has one). `muted`
+        draws it faint; `class_name` is added to its element. `extra` passes
+        fields the canvas takes under its own names.
         """
         fields = {
             "inputs": [dict(item) for item in inputs] or None,
@@ -232,6 +236,8 @@ class FlowGraph:
             "badge": dict(badge) if badge else None,
             "level": level,
             "width": width,
+            "muted": muted,
+            "className": class_name,
         }
         return self._add_node(
             "card", id, kind, title, at, color, parent, data, fields, extra
@@ -252,6 +258,8 @@ class FlowGraph:
         badge: Mapping[str, Any] | None = None,
         parent: str | None = None,
         data: Any = None,
+        muted: bool | None = None,
+        class_name: str | None = None,
         **extra: Any,
     ) -> str:
         """Add a glyph: a small mark, or a picture (`image`), its title and
@@ -264,6 +272,8 @@ class FlowGraph:
             "labelPosition": label_position,
             "stack": stack,
             "badge": dict(badge) if badge else None,
+            "muted": muted,
+            "className": class_name,
         }
         return self._add_node(
             "glyph", id, kind, title, at, color, parent, data, fields, extra
@@ -285,11 +295,14 @@ class FlowGraph:
         level: str | None = None,
         parent: str | None = None,
         data: Any = None,
+        muted: bool | None = None,
+        class_name: str | None = None,
         **extra: Any,
     ) -> str:
         """Add a container: nodes naming it as their `parent` sit inside
         it, at positions relative to its top-left corner (`at`). Its inputs
-        and outputs are ports on its border, facing both ways.
+        and outputs are ports on its border, facing both ways. Muted, it
+        mutes what's inside it too.
         """
         fields = {
             "width": width,
@@ -298,6 +311,8 @@ class FlowGraph:
             "outputs": [dict(item) for item in outputs] or None,
             "badge": dict(badge) if badge else None,
             "level": level,
+            "muted": muted,
+            "className": class_name,
         }
         return self._add_node(
             "container", id, kind, title, at, color, parent, data, fields, extra
@@ -315,6 +330,8 @@ class FlowGraph:
         label: str | None = None,
         id: str | None = None,
         data: Any = None,
+        muted: bool | None = None,
+        class_name: str | None = None,
         **extra: Any,
     ) -> str:
         """Add an edge from `source` (its output `source_port`, or the node
@@ -337,6 +354,8 @@ class FlowGraph:
                     "color": _color(color),
                     "label": label,
                     "data": data,
+                    "muted": muted,
+                    "className": class_name,
                     **extra,
                 },
             ),
@@ -425,6 +444,43 @@ class FlowGraph:
             node["shape"] = shape
         self._nodes.append(_present(node))
         return id
+
+    # -------------------------------------------------------------- sizing
+
+    def node(self, id: str) -> dict[str, Any]:
+        """The node with this id (the first, if several share it), as the
+        canvas takes it; KeyError if there's none."""
+        for node in self._nodes:
+            if node.get("id") == id:
+                return node
+        raise KeyError(f"no node {id!r} in this graph")
+
+    def node_size(
+        self,
+        id: str,
+        *,
+        level: str | None = None,
+        ring: float | None = None,
+    ) -> tuple[float, float]:
+        """The node's (width, height) as the canvas draws it, at `level`
+        (its own, else full): see :mod:`siftflo.geometry`. `ring` is the
+        canvas's ring measure, if not its default."""
+        return geometry.node_size(
+            self.node(id), self.vocabulary, level=level, ring=ring
+        )
+
+    def label_box(
+        self,
+        id: str,
+        *,
+        level: str | None = None,
+        ring: float | None = None,
+    ) -> dict[str, float] | None:
+        """The room a glyph's label takes outside it, from its center:
+        see :func:`siftflo.geometry.label_box`."""
+        return geometry.label_box(
+            self.node(id), self.vocabulary, level=level, ring=ring
+        )
 
     # ------------------------------------------------------------- checking
 
