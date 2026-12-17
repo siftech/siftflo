@@ -41,7 +41,7 @@ import copy
 from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar
 
-from siftflo import geometry
+from siftflo import geometry, reflow
 from siftflo.presets import Vocabulary, extend, preset
 
 # Every node has these two ports besides its rows: edges into and out of the
@@ -480,6 +480,27 @@ class FlowGraph:
         see :func:`siftflo.geometry.label_box`."""
         return geometry.label_box(
             self.node(id), self.vocabulary, level=level, ring=ring
+        )
+
+    def reflowed(
+        self,
+        levels: Mapping[str, str] | None = None,
+        *,
+        flow: str = "right",
+        gap: float | None = None,
+        ring: float | None = None,
+    ) -> dict[str, dict[str, float]]:
+        """The positions the canvas gives the nodes that move when
+        containers are collapsed ({id: level}, over each node's own
+        `level`), as {id: {x, y}}: see :mod:`siftflo.reflow`. `flow` and
+        `gap` are the canvas's `reflow` and `reflowGap`."""
+        return reflow.reflow(
+            self._nodes,
+            self.vocabulary,
+            levels,
+            flow=flow,
+            gap=gap,
+            ring=ring,
         )
 
     # ------------------------------------------------------------- checking

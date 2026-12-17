@@ -8,6 +8,37 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.5.0 (2026-12-17)
+
+### Added
+
+- Reflow: a collapsed container's space closed along the flow (`reflow`:
+  `"right"`, `"down"`, or `"none"`). The app lays out with containers
+  expanded; everything beyond a collapsed one's far edge moves back
+  together, as far as it can, never closer than `reflowGap` (by default
+  the smallest gap between neighbors in the app's layout) to a node that
+  stayed. Positions depend only on the levels in force, never on the order
+  of collapsing; expanding returns exactly; zoom's levels never move
+  anything. `siftflo.reflow` and `FlowGraph.reflowed(levels)` work out the
+  same positions in Python, held to the canvas by a browser test.
+- A container collapses and expands by double-click
+  (`collapseOnDoubleClick`, on by default; still reported as
+  `doubleClickedNode`).
+- `changedLevel` carries `moved`: every node the reflow moved, where it put
+  them (as the app places them).
+
+### Changed
+
+- **Breaking:** containers' collapsing now moves what lies beyond them
+  (`reflow="right"` by default); pass `reflow="none"` to keep 0.4.0's
+  behavior.
+- Edges to or from a node hidden inside a collapsed container are drawn to
+  the container (its `in` or `out`) instead of disappearing; an edge inside
+  one is left out while it's collapsed.
+- A node's `level` from the app wins over a person's choice when it
+  changes (before, a person's choice always won); a graph sent again with
+  the same level leaves a person's choice alone.
+
 ## 0.4.0 (2026-12-17)
 
 ### Added

@@ -144,6 +144,27 @@ width, height = graph.node_size("claim")  # a card: from its top-left corner
 room = graph.label_box("rate")  # a glyph's label: {x, y, width, height}
 ```
 
+## Collapsing, and reflow
+
+A container collapses and expands by its level buttons, or by
+double-clicking it (`collapseOnDoubleClick`; still reported as
+`doubleClickedNode`). Lay the graph out with every container expanded:
+collapsed, a container gives up room, and the canvas closes it along the
+flow (`reflow`: `"right"`, the default, `"down"`, or `"none"`). Everything
+beyond its far edge moves back together, as far as it can without coming
+closer than `reflowGap` (by default, the smallest gap between neighbors in
+your layout) to a node that stayed, so columns stay columns and nothing
+lands on anything. Positions depend only on which containers are collapsed,
+never on the order, and expanding returns exactly. Edges to a hidden child
+are drawn to its container. Each change is reported as `changedLevel`,
+with every moved node's position; a node's `level` from the app wins over a
+person's choice when it changes, so "expand all" is a graph with every
+container's `level` set to `"full"`. Python works out the same positions:
+
+```python
+graph.reflowed({"task": "compact"})  # {"verify": {"x": 320, "y": 60}, ...}
+```
+
 ## Labels
 
 Edge labels, and labels drawn outside a node (a container's border ports),

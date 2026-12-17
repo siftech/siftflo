@@ -23,6 +23,7 @@ import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES, sizeVariables } from "./geometry"
 import { DEFAULT_LABELS, LabelsContext } from "./labels";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
+import { reflowShifts } from "./reflow";
 import { resolveVocabulary } from "./vocabulary";
 
 // Defined once, outside rendering: React Flow warns (and re-mounts every
@@ -116,6 +117,46 @@ function applyLevels(nodes, chosen, zoomLevel) {
     }
     return shown;
   });
+}
+
+/**
+ * Edges to or from a node hidden inside a collapsed container, drawn to
+ * the nearest container shown instead (its `in` or `out`); an edge whose
+ * two ends land on the same container is left out while it's collapsed.
+ */
+function retarget(edges, nodes) {
+  const hidden = new Set(nodes.filter((node) => node.hidden).map((node) => node.id));
+  if (!hidden.size) {
+    return edges;
+  }
+  const parents = new Map(nodes.map((node) => [node.id, node.parentId]));
+  const shown = (id) => {
+    let current = id;
+    while (hidden.has(current) && parents.get(current) !== undefined) {
+      current = parents.get(current);
+    }
+    return current;
+  };
+  const drawn = [];
+  for (const edge of edges) {
+    const source = shown(edge.source);
+    const target = shown(edge.target);
+    if (source === edge.source && target === edge.target) {
+      drawn.push(edge);
+      continue;
+    }
+    if (source === target) {
+      continue;  // inside one collapsed container
+    }
+    drawn.push({
+      ...edge,
+      source,
+      target,
+      sourceHandle: source === edge.source ? edge.sourceHandle : "out",
+      targetHandle: target === edge.target ? edge.targetHandle : "in",
+    });
+  }
+  return drawn;
 }
 
 /** The new items, each keeping what React Flow knows of it already: whether
@@ -225,25 +266,80 @@ export default function Canvas(props) {
     levelAt(state.transform[2], levelZoom),
   );
   const [chosen, setChosen] = useState({});
-  const shownNodes = useMemo(
+  const levelsShown = useMemo(
     () => applyLevels(graph.nodes, chosen, zoomLevel),
     [graph, chosen, zoomLevel],
   );
 
+  // An app's new level for a node wins over a person's choice: a graph
+  // with every container's level "full" expands them all.
+  const appLevels = useRef(new Map());
+  useEffect(() => {
+    const before = appLevels.current;
+    const changed = graph.nodes
+      .filter((node) => before.has(node.id) && before.get(node.id) !== node.data.level)
+      .map((node) => node.id);
+    appLevels.current = new Map(graph.nodes.map((node) => [node.id, node.data.level]));
+    if (changed.length) {
+      setChosen((choices) => {
+        const kept = { ...choices };
+        for (const id of changed) {
+          delete kept[id];
+        }
+        return kept;
+      });
+    }
+  }, [graph]);
+
+  // Reflow: a collapsed container's space closed along the flow, from the
+  // app's positions and the levels a person or the app set (zoom's never
+  // move anything), as siftflo.reflow works it out in Python.
+  const reflow = ["right", "down", "none"].includes(props.reflow) ? props.reflow : "right";
+  const reflowGap = typeof props.reflowGap === "number" ? props.reflowGap : null;
+  const shifts = useMemo(() => {
+    const placed = graph.nodes
+      .filter((node) => node.parentId === undefined)
+      .map((node) => ({ ...node.data, id: node.id }));
+    return reflowShifts(placed, chosen, reflow, reflowGap, measures.ring);
+  }, [graph, chosen, reflow, reflowGap, measures]);
+  const shownNodes = useMemo(
+    () =>
+      levelsShown.map((node) => {
+        const shift = shifts[node.id];
+        if (!shift) {
+          return node;
+        }
+        const position =
+          reflow === "right"
+            ? { x: node.position.x + shift, y: node.position.y }
+            : { x: node.position.x, y: node.position.y + shift };
+        return { ...node, position };
+      }),
+    [levelsShown, shifts, reflow],
+  );
+  const shownEdges = useMemo(
+    () => retarget(graph.edges, levelsShown),
+    [graph, levelsShown],
+  );
+
   // React Flow keeps its own copy, for dragging and selecting; a new graph
   // from the app replaces it, keeping what's selected that's still there
-  // (and where nodes were dragged, when only levels changed).
+  // (and where nodes were dragged, when only zoom's levels changed).
   const [nodes, setNodes, onNodesChange] = useNodesState(shownNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(graph.edges);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(shownEdges);
   const appliedGraph = useRef(null);
+  const appliedShifts = useRef(null);
   useEffect(() => {
     const sameGraph = appliedGraph.current === graph;
+    const shiftsKey = JSON.stringify(shifts);
+    const sameShifts = appliedShifts.current === shiftsKey;
     appliedGraph.current = graph;
-    setNodes((shown) => keepState(shown, shownNodes, sameGraph));
-    if (!sameGraph) {
-      setEdges((shown) => keepState(shown, graph.edges, false));
-    }
-  }, [graph, shownNodes, setNodes, setEdges]);
+    appliedShifts.current = shiftsKey;
+    setNodes((shown) => keepState(shown, shownNodes, sameGraph && sameShifts));
+  }, [graph, shifts, shownNodes, setNodes]);
+  useEffect(() => {
+    setEdges((shown) => keepState(shown, shownEdges, false));
+  }, [shownEdges, setEdges]);
 
   // Problems are a prop the app can read, and the browser console's.
   useEffect(() => {
@@ -259,24 +355,50 @@ export default function Canvas(props) {
       report({ clickedPort: withData({ ...port, time: now() }, port.node) }),
     [report, withData],
   );
-  const chooseLevel = useCallback(
-    (id, level) => {
-      setChosen((before) => ({ ...before, [id]: level }));
-      report({ changedLevel: { id, level, time: now() } });
-    },
-    [report],
-  );
+  // A person's level, reported once its reflow is worked out: with every
+  // node the reflow has moved, where it put them (as the app places them).
+  const pendingLevel = useRef(null);
+  const chooseLevel = useCallback((id, level) => {
+    pendingLevel.current = { id, level };
+    setChosen((before) => ({ ...before, [id]: level }));
+  }, []);
+  useEffect(() => {
+    if (!pendingLevel.current) {
+      return;
+    }
+    const { id, level } = pendingLevel.current;
+    pendingLevel.current = null;
+    const moved = {};
+    for (const node of graph.nodes) {
+      const shift = shifts[node.id];
+      if (!shift) {
+        continue;
+      }
+      const at = node.data.position || { x: 0, y: 0 };
+      moved[node.id] =
+        reflow === "right" ? { x: at.x + shift, y: at.y } : { x: at.x, y: at.y + shift };
+    }
+    report({ changedLevel: { id, level, moved, time: now() } });
+  }, [shifts, graph, reflow, report]);
   const onNodeClick = useCallback(
     (_event, node) =>
       report({ clickedNode: withData({ id: node.id, time: now() }, node.id) }),
     [report, withData],
   );
+  // A container collapses and expands by double-click, too (the
+  // double-click is still reported, for an app's own use).
+  const collapseOnDoubleClick = props.collapseOnDoubleClick !== false;
   const onNodeDoubleClick = useCallback(
-    (_event, node) =>
+    (_event, node) => {
       report({
         doubleClickedNode: withData({ id: node.id, time: now() }, node.id),
-      }),
-    [report, withData],
+      });
+      if (collapseOnDoubleClick && node.type === "container") {
+        const shown = (node.data && node.data.shownLevel) || "full";
+        chooseLevel(node.id, shown === "full" ? "compact" : "full");
+      }
+    },
+    [report, withData, collapseOnDoubleClick, chooseLevel],
   );
   const onEdgeClick = useCallback(
     (_event, edge) => {

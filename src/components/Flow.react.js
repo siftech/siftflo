@@ -34,6 +34,9 @@ export default function Flow({
   calloutMode = "shown",
   edgeLabels = "always",
   portLabels = "always",
+  reflow = "right",
+  reflowGap,
+  collapseOnDoubleClick = true,
   className,
   style,
   setProps,
@@ -69,6 +72,9 @@ export default function Flow({
         calloutMode={calloutMode}
         edgeLabels={edgeLabels}
         portLabels={portLabels}
+        reflow={reflow}
+        reflowGap={reflowGap}
+        collapseOnDoubleClick={collapseOnDoubleClick}
         className={className}
         style={style}
         setProps={setProps}
@@ -297,6 +303,29 @@ Flow.propTypes = {
    */
   portLabels: PropTypes.oneOf(["always", "hover", "off"]),
 
+  /**
+   * Closing a collapsed container's space along the flow: "right" (a
+   * left-to-right flow: what lies beyond its right edge moves left), "down"
+   * (top to bottom), or "none". The app lays out with containers expanded;
+   * everything beyond a collapsed one moves back together, as far as it
+   * can without coming closer than `reflowGap` to a node that stayed.
+   * Positions depend only on the levels in force (a person's, or the
+   * app's), never on the order of collapsing; zoom's levels never move
+   * anything. siftflo.reflow works out the same positions in Python.
+   */
+  reflow: PropTypes.oneOf(["right", "down", "none"]),
+
+  /**
+   * The closest a reflowed node comes to one that stayed, in px. By
+   * default, the smallest gap along the flow between neighbors in the
+   * app's layout.
+   */
+  reflowGap: PropTypes.number,
+
+  /** Collapse and expand a container by double-clicking it (still
+   * reported as doubleClickedNode). */
+  collapseOnDoubleClick: PropTypes.bool,
+
   /** CSS classes on the frame, beside "siftflo". */
   className: PropTypes.string,
 
@@ -321,7 +350,11 @@ Flow.propTypes = {
   /** Where the empty canvas was last clicked, in the nodes' coordinates: {x, y, time}. */
   clickedPane: PropTypes.object,
 
-  /** The level a person last chose for a node: {id, level, time}. */
+  /**
+   * The level a person last chose for a node: {id, level, moved, time},
+   * `moved` holding every node the reflow has moved, {id: {x, y}} (as the
+   * app places them: a glyph's center, a card's top-left corner).
+   */
   changedLevel: PropTypes.object,
 
   /** The callout last clicked (or its mark): {id, open, time}. */
