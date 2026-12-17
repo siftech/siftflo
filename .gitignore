@@ -10,7 +10,7 @@ siftflo/THIRD_PARTY_LICENSES.txt
 siftflo/Flow.py
 siftflo/_imports_.py
 siftflo/metadata.json
-siftflo/package-info.json
+siftflo/package.json
 
 # Python
 __pycache__/
