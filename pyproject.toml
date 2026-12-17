@@ -56,6 +56,7 @@ include = [
     { path = "siftflo/siftflo.min.js", format = ["sdist", "wheel"] },
     { path = "siftflo/siftflo.min.js.map", format = ["sdist", "wheel"] },
     { path = "siftflo/siftflo.min.js.LICENSE.txt", format = ["sdist", "wheel"] },
+    { path = "siftflo/THIRD_PARTY_LICENSES.txt", format = ["sdist", "wheel"] },
     { path = "siftflo/Flow.py", format = ["sdist", "wheel"] },
     { path = "siftflo/_imports_.py", format = ["sdist", "wheel"] },
     { path = "siftflo/metadata.json", format = ["sdist", "wheel"] },
@@ -88,11 +89,13 @@ sequence = [
 ]
 
 [tool.poe.tasks.build]
-help = "Build the bundle (webpack) and the Python component classes (Dash's generator); needs `poe setup` once"
+help = "Build the bundle (webpack), the Python component classes (Dash's generator), and the bundled packages' licenses; needs `poe setup` once"
 sequence = [
     { cmd = "npx webpack --mode production" },
     # Classes from the components' props, into siftflo/ (Flow.py, _imports_.py, metadata.json).
     { cmd = "dash-generate-components ./src/components siftflo" },
+    # The bundled packages' license texts, which ship beside the bundle.
+    { cmd = "python tools/third_party.py" },
 ]
 
 [tool.poe.tasks.require-clean]

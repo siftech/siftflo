@@ -17,6 +17,7 @@ COMPLETE = [
     "siftflo/siftflo.min.js",
     "siftflo/siftflo.min.js.map",
     "siftflo/siftflo.min.js.LICENSE.txt",
+    "siftflo/THIRD_PARTY_LICENSES.txt",
     "siftflo/Flow.py",
     "siftflo/_imports_.py",
     "siftflo/metadata.json",

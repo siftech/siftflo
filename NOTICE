@@ -2,8 +2,8 @@ siftflo
 Copyright 2026 Smart Information Flow Technologies, LLC
 
 siftflo's bundle (siftflo/siftflo.min.js) includes the following packages,
-under their own licenses; their notices are in
-siftflo/siftflo.min.js.LICENSE.txt and in each package's own distribution.
+under their own licenses, whose full texts ship beside the bundle in
+siftflo/THIRD_PARTY_LICENSES.txt (gathered when the bundle is built).
 
 React Flow (@xyflow/react, @xyflow/system), MIT License,
 Copyright (c) 2019-2025 webkid GmbH. https://github.com/xyflow/xyflow
@@ -23,3 +23,6 @@ Robert Penner). https://github.com/d3
 React's JSX runtime (react), react-compiler-runtime, and prop-types, MIT
 License, Copyright (c) Meta Platforms, Inc. and affiliates.
 https://github.com/facebook/react
+
+css-loader's and style-loader's runtime code, MIT License, Copyright JS
+Foundation and other contributors. https://github.com/webpack

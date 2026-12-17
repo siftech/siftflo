@@ -28,9 +28,9 @@ REQUIRED = {
     "siftflo/presets.py": 1,
     "siftflo/presets.json": 1,
     "siftflo/siftflo.min.js": 1,
-    # The bundled packages' own notices (React Flow's, zustand's, ...), as
-    # webpack gathers them; NOTICE names them too.
-    "siftflo/siftflo.min.js.LICENSE.txt": 1,
+    # The bundled packages' licenses (React Flow's, zustand's, ...), as
+    # tools/third_party.py gathers them; NOTICE names them too.
+    "siftflo/THIRD_PARTY_LICENSES.txt": 1,
     "siftflo/Flow.py": 1,
     "siftflo/_imports_.py": 1,
     "siftflo/metadata.json": 1,
