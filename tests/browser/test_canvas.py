@@ -186,13 +186,29 @@ def test_dark_mode_is_the_frame_s(serve, page):
 
 def test_glyph_edges_end_outside_their_rings(serve, page):
     """An edge meets a ringed glyph at its ring's outer edge, never inside,
-    where the ring's gap would show it through (round 8)."""
+    where the ring's gap would show it through (round 8). The ring's edge is
+    measured from its geometry (its outline, as transformed, plus half its
+    stroke): what a browser reports as an SVG stroke's box varies between
+    Chromium versions (one pads a non-scaling stroke's box by 10 px a side)."""
     page.goto(serve(report_layout()))
     page.wait_for_selector(".react-flow__node")
-    glyph = page.locator('.react-flow__node[data-id="rate"] .sf-glyph-shape path').first
-    ring = glyph.bounding_box()
-    handle = page.locator(
-        '.react-flow__node[data-id="rate"] .react-flow__handle.source',
-    ).bounding_box()
-    handle_center = handle["x"] + handle["width"] / 2
-    assert handle_center >= ring["x"] + ring["width"] - 1
+    measured = page.evaluate(
+        """() => {
+            const node = document.querySelector('.react-flow__node[data-id="rate"]');
+            const ring = node.querySelector('.sf-glyph-shape path');
+            const outline = ring.getBBox();
+            const scale = ring.getScreenCTM().a;
+            const glyph = node.querySelector('.sf-glyph').getBoundingClientRect();
+            const handle = node
+                .querySelector('.react-flow__handle.source')
+                .getBoundingClientRect();
+            return {
+                ring: (outline.width / 2) * scale
+                    + Number(ring.getAttribute('stroke-width')) / 2,
+                handle: handle.x + handle.width / 2 - (glyph.x + glyph.width / 2),
+            };
+        }""",
+    )
+    # From the glyph's center: the edge's end is at the ring's outer edge.
+    assert measured["handle"] >= measured["ring"] - 0.5
+    assert measured["handle"] <= measured["ring"] + 1.5  # and not far past it
