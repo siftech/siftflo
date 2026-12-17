@@ -8,6 +8,11 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+### Changed
+
+- The README's badges read PyPI now that siftflo is there: its version,
+  and the Python versions its classifiers name.
+
 ## 0.3.0 (2026-12-17)
 
 ### Added

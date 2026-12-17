@@ -38,9 +38,10 @@ def test_the_check_badge_names_a_workflow_that_exists():
         assert (ROOT / ".github" / "workflows" / workflow).is_file(), workflow
 
 
-def test_no_badge_reads_pypi_before_siftflo_is_there():
-    # Every badge shows something true from the day it appears: until the
-    # first release, the Python versions come from pyproject.toml, and
-    # there's no PyPI version badge. (The release that follows the first
-    # adds them, reading from PyPI.)
-    assert "img.shields.io/pypi/" not in README
+def test_the_pypi_badges_read_siftflo_s_own_page():
+    # siftflo is on PyPI (0.3.0 was the first release): its version, and
+    # the Python versions its classifiers name, come from there, as
+    # sifti's do.
+    assert "https://img.shields.io/pypi/v/siftflo" in README
+    assert "https://img.shields.io/pypi/pyversions/siftflo" in README
+    assert "required-version-toml" not in README
