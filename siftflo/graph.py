@@ -42,6 +42,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar
 
 from siftflo import geometry, reflow
+from siftflo import legend as legends
 from siftflo.presets import Vocabulary, extend, preset
 
 # Every node has these two ports besides its rows: edges into and out of the
@@ -526,6 +527,30 @@ class FlowGraph:
         see :func:`siftflo.geometry.label_box`."""
         return geometry.label_box(
             self.node(id), self.vocabulary, level=level, ring=ring
+        )
+
+    def legend(
+        self,
+        *,
+        size: float = 16,
+        color: str = "currentColor",
+        in_use: bool = True,
+        edge_measure: float | None = None,
+        id_prefix: str = "sf-legend",
+    ) -> list[dict[str, str]]:
+        """The entries of a legend for this graph, for the app's own panel
+        beside the canvas: ``{section, name, word, svg, src}`` for each node
+        kind, edge kind, status, and mark in use (every one the vocabulary
+        has, with ``in_use=False``), drawn as the canvas draws them, ``size``
+        px tall, in ``color``. See :mod:`siftflo.legend`."""
+        return legends.legend(
+            {"nodes": self._nodes, "edges": self._edges},
+            self.vocabulary,
+            size=size,
+            color=color,
+            in_use=in_use,
+            edge_measure=edge_measure,
+            id_prefix=id_prefix,
         )
 
     def reflowed(

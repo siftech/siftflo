@@ -231,6 +231,26 @@ always show. An edge kind's `labels` (`"always"`, `"hover"`, or `"off"`)
 wins over `edgeLabels` for edges of that kind: an app whose quotes carry
 the point shows them always, the rest on hover.
 
+## A legend, for the app's own panel
+
+siftflo draws no legend on the canvas: an app's legend sits beside it, and
+holds what siftflo shouldn't own (a scale for its data colors, clicks that
+hide a kind). What siftflo gives is each entry, drawn as the canvas draws
+it, from the same drawings (`icons.json`, which the canvas reads too), so
+the legend never drifts from the canvas:
+
+```python
+for entry in graph.legend(size=18):  # the kinds in use; in_use=False: all
+    entry["section"], entry["name"], entry["word"]  # "edges", "quote", "quotes"
+    entry["svg"]  # SVG markup in currentColor, for inline use
+    entry["src"]  # a data: URI, for html.Img (pass color= for an image)
+```
+
+Entries are the node kinds (their family's shape with their icon), edge
+kinds (a short line, dashed and ended as drawn), statuses (their icons),
+and marks (their chips) a graph uses, in that order. A kind's word is its
+spec's `label`, else its name.
+
 ## Highlighting from beside the canvas
 
 An app often points into the canvas from beside it: hovering an entry in a

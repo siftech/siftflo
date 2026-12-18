@@ -9,7 +9,17 @@ from siftflo.presets import PRESETS, PROVENANCE, WORKFLOW, extend, preset
 # The fields each section's specs may use, and the values a few may take,
 # as siftflo.presets documents them (and the canvas reads them).
 FIELDS = {
-    "nodes": {"shape", "family", "icon", "picture", "border", "width", "size"},
+    "nodes": {
+        "shape",
+        "family",
+        "icon",
+        "picture",
+        "border",
+        "width",
+        "size",
+        "label",
+        "titleLines",
+    },
     "ports": {"shape", "fill", "stroke", "size"},
     "edges": {
         "dash",
@@ -20,6 +30,7 @@ FIELDS = {
         "takesColor",
         "join",
         "labels",
+        "label",
     },
     "callouts": {"icon", "accent", "label"},
     "statuses": {"icon", "label", "accent"},

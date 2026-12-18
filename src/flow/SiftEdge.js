@@ -7,6 +7,7 @@
 import { createContext, memo, useContext, useId } from "react";
 import { BaseEdge, EdgeLabelRenderer } from "@xyflow/react";
 import { colorOf } from "./vocabulary";
+import { ICON_DATA } from "./geometry";
 
 // With edge labels shown on hover (`edgeLabels="hover"`), what's hovered
 // and selected: {node, edge, selected (a Set of node ids)}. Null otherwise,
@@ -36,11 +37,12 @@ function isLit(lit, id, source, target, selected) {
 
 // An edge's width at 1x: colored edges a little heavier than neutral ones,
 // as drawn in the design round; the `edge` measure multiplies both.
-const COLORED_WIDTH = 2;
-const NEUTRAL_WIDTH = 1.6;
+// (icons.json, which Python's legend reads too.)
+const COLORED_WIDTH = ICON_DATA.edges.coloredWidth;
+const NEUTRAL_WIDTH = ICON_DATA.edges.neutralWidth;
 
 // Dash patterns by name, at an edge's own width (dots need round caps).
-const DASHES = { dashed: "4 4", dotted: "0.1 6" };
+const DASHES = ICON_DATA.edges.dashes;
 
 /**
  * A left-to-right cubic from (sx, sy) to (tx, ty), its middle point, and
@@ -205,7 +207,7 @@ function Chevron({ at, direction, color }) {
   const angle = (Math.atan2(direction[1], direction[0]) * 180) / Math.PI;
   return (
     <path
-      d="M-3.5 -5 L3.5 0 L-3.5 5"
+      d={ICON_DATA.edges.chevron}
       transform={`translate(${at[0]} ${at[1]}) rotate(${angle})`}
       fill="none"
       stroke={color}

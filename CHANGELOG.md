@@ -8,6 +8,27 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.9.0 (2026-12-17)
+
+### Added
+
+- `FlowGraph.legend(size=, color=, in_use=, edge_measure=, id_prefix=)`
+  and `siftflo.legend`: a legend's entries for the app's own panel beside
+  the canvas, `{section, name, word, svg, src}` for each node kind, edge
+  kind, status, and mark in use (or every one the vocabulary has), drawn as
+  the canvas draws them: a node kind's family shape with its icon cut out,
+  an edge kind's line (width, dash, chevron, end mark, opacity), a status's
+  icon, a mark's chip. SVG markup in `currentColor`, and the same as a
+  `data:` URI for `html.Img`. No colors of data: the app draws its scale.
+- A `label` on node and edge kinds: the kind's word in a legend.
+
+### Changed
+
+- The canvas's drawings (family shapes, icons, status icons, edge widths,
+  dashes, and the chevron) moved to `siftflo/icons.json`, read by the
+  canvas and by Python, as the measures moved to `geometry.json`. Nothing
+  draws differently.
+
 ## 0.8.0 (2026-12-17)
 
 ### Added

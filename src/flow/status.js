@@ -12,18 +12,11 @@
 import { createContext, useContext } from "react";
 import { fill, useLabels } from "./labels";
 import { colorOf } from "./vocabulary";
+import { ICON_DATA } from "./geometry";
 
-// The built-in status icons, in a 14 x 14 box, stroked.
-export const STATUS_ICONS = {
-  pending: "M7 2.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 1 0 0-8.4z M7 4.9v2.3l1.6 1.1",
-  running: "M7 2.8a4.2 4.2 0 1 1-4.2 4.2",
-  done: "M3.2 7.3l2.5 2.5L10.9 4.4",
-  failed: "M4 4l6 6 M10 4l-6 6",
-  blocked: "M7 2.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 1 0 0-8.4z M4 10l6-6",
-  skipped: "M3 3.8l3.4 3.2L3 10.2 M7.4 3.8l3.4 3.2-3.4 3.2",
-  // A status the vocabulary gives no icon: a dot.
-  dot: "M7 5.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2z",
-};
+// The built-in status icons, in a 14 x 14 box, stroked (icons.json, which
+// Python's legend reads too); "dot" is a status the vocabulary gives no icon.
+export const STATUS_ICONS = ICON_DATA.statuses;
 
 // How statuses show: "icon" (the default), "word", "both", or "none".
 export const StatusStyleContext = createContext("icon");
