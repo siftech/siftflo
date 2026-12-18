@@ -310,8 +310,9 @@ Flow.propTypes = {
   ]),
 
   /**
-   * How callouts show: "shown" (open), "hidden" (a note mark at each
-   * anchor; a click opens one), "hover" (marks; hovering opens one), or
+   * How callouts show: "shown" (open, several on one anchor stacked),
+   * "hidden" (a note mark at each anchor, with a count when it has several;
+   * a click opens its callouts), "hover" (marks; hovering opens them), or
    * "list" (numbered marks, the notes listed at the canvas's edge).
    */
   calloutMode: PropTypes.oneOf(["shown", "hidden", "hover", "list"]),

@@ -19,6 +19,21 @@ class Tasks(WorkflowGraph):
     }
 
 
+def border_ports(graph, node):
+    """A container's border ports alone: port_positions also gives its
+    hidden "in" and "out" (since 0.14.0), unless a row is named so."""
+    found = graph.node(node)
+    rows = {
+        port["id"]
+        for port in (found.get("inputs") or []) + (found.get("outputs") or [])
+    }
+    return {
+        port: point
+        for port, point in graph.port_positions(node).items()
+        if port in rows
+    }
+
+
 def test_top_runs_down_from_the_header_portstep_apart():
     graph = WorkflowGraph()
     graph.add_container(
@@ -30,7 +45,7 @@ def test_top_runs_down_from_the_header_portstep_apart():
         outputs=[row("c")],
     )
     top = graph.header_height("box") + CONTAINER["portsBelow"]
-    assert graph.port_positions("box") == {
+    assert border_ports(graph, "box") == {
         "a": (1, top),
         "b": (1, top + CONTAINER["portStep"]),
         "c": (299, top),  # outputs on the right border
@@ -49,7 +64,7 @@ def test_even_spreads_each_side_along_the_body():
     )
     header = graph.header_height("task")
     body = 420 - 1 - header  # the bottom border isn't body
-    positions = graph.port_positions("task")
+    positions = border_ports(graph, "task")
     for index in range(5):
         assert positions[f"in{index}"] == (
             1,
@@ -67,7 +82,7 @@ def test_even_ports_are_never_closer_than_portstep():
         height=60,
         inputs=[row(f"in{index}") for index in range(4)],
     )
-    ys = [y for _, y in graph.port_positions("short").values()]
+    ys = [y for _, y in border_ports(graph, "short").values()]
     gaps = [later - earlier for earlier, later in zip(ys, ys[1:], strict=False)]
     assert min(gaps) >= CONTAINER["portStep"]
     assert graph.node_size("short")[1] == graph.container_min_height("short")
@@ -94,7 +109,7 @@ def test_check_reports_an_unknown_spacing():
         },
     ]
     # Drawn as if unset: from the top.
-    assert graph.port_positions("odd") == {}
+    assert border_ports(graph, "odd") == {}
 
 
 def test_a_kind_s_unknown_spacing_is_reported_for_the_kind():

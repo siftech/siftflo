@@ -234,18 +234,100 @@ def container_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
     )
 
 
+# A full card's (and expanded container's) title row ends in a 1 px rule
+# (siftflo.css, .sf-card-title's border-bottom); a compact card's has none.
+# Its hidden in and out ports are centered on the row above that rule.
+TITLE_RULE = 1
+
+
 def port_positions(
+    node: Mapping[str, Any],
+    vocabulary: Vocabulary,
+    *,
+    level: str | None = None,
+    ring: float | None = None,
+) -> dict[str, tuple[float, float]]:
+    """Where each edge meets a node, as the canvas draws it at `level` (its
+    own, else full): {port: (x, y)} from the node's top-left corner (a
+    glyph's box: its `at`, its center, less half its size). Keys are the
+    node's rows' ids, and "in" and "out", where an edge naming no port
+    meets it.
+
+    - A full card: its title row holds "in" (left) and "out" (right); each
+      input row's port is on the left border, each output's on the right,
+      level with its row.
+    - An expanded container: "in" and "out" in its title row, its border
+      ports down its sides (its ``portSpacing``, at the height it's drawn:
+      inputs on the left border, outputs on the right).
+    - A compact card, or a collapsed container: every port merged into its
+      title row, inputs (and "in") on the left, outputs (and "out") on the
+      right.
+    - A glyph, or a card or container at glyph level: inputs and "in" at
+      its left side's middle (past a stack's reach), outputs and "out" at
+      its right side's.
+    """
+    spec = _spec(node, vocabulary)
+    shape = node_shape(node, vocabulary)
+    shown = shown_level(node, vocabulary, level)
+    width, height = node_size(node, vocabulary, level=shown, ring=ring)
+    inputs = [str(port["id"]) for port in node.get("inputs") or []]
+    outputs = [str(port["id"]) for port in node.get("outputs") or []]
+
+    def merged(left: tuple[float, float], right: tuple[float, float]) -> dict:
+        positions = {"in": left, "out": right}
+        positions.update({port: left for port in inputs})
+        positions.update({port: right for port in outputs})
+        return positions
+
+    if shown == "glyph":
+        reach = 0.0
+        if shape == "glyph":
+            scale = glyph_scale(spec, picture=bool(node.get("image")))
+            reach = (
+                stack_layers(node.get("stack")) * GEOMETRY["glyph"]["stackStep"] * scale
+            )
+        # A stack reaches up and right: its left port stays at the glyph's
+        # own edge.
+        return merged((reach, height / 2), (width, height / 2))
+    if shape == "container" and shown == "full":
+        border = _border(node, spec, "full")
+        text = _text_of(node, spec, "full", toggles=len(toggle_marks(vocabulary)))
+        middle = border + (_title_row(text) - TITLE_RULE) / 2
+        positions = {"in": (border, middle), "out": (width - border, middle)}
+        positions.update(_border_ports(node, vocabulary))
+        return positions
+    border = _card_border(node, spec)
+    text = _text_of(node, spec, shown, toggles=len(toggle_marks(vocabulary)))
+    if shown == "compact":
+        middle = border + _title_row(text) / 2
+        return merged((border, middle), (width - border, middle))
+    card = GEOMETRY["card"]
+    middle = border + (_title_row(text) - TITLE_RULE) / 2
+    positions = {"in": (border, middle), "out": (width - border, middle)}
+    top = border + _title_row(text) + card["titleGap"]
+    top += _description_block(text, ruled=_has_ports(node))
+    for index, port in enumerate(inputs):
+        positions[port] = (border, top + (index + 0.5) * card["row"])
+    top += len(inputs) * card["row"]
+    if inputs and outputs:
+        top += card["dividerAbove"] + card["dividerLine"] + card["dividerBelow"]
+    for index, port in enumerate(outputs):
+        positions[port] = (width - border, top + (index + 0.5) * card["row"])
+    return positions
+
+
+def _border_ports(
     node: Mapping[str, Any],
     vocabulary: Vocabulary,
 ) -> dict[str, tuple[float, float]]:
     """Each border port's center on an expanded container, from its
-    top-left corner, as the canvas draws it: inputs on the left border,
-    outputs on the right. With its kind's (or its own) ``portSpacing``
-    ``"top"`` (the default), each side's ports run down from below the
-    header, ``portStep`` apart; with ``"even"``, each side's are spread
-    along the body below the header, port i of n at (i + 1/2)/n of it,
-    each side on its own. The container is drawn tall enough that even
-    ports are never closer than ``portStep``."""
+    top-left corner: inputs on the left border, outputs on the right. With
+    its kind's (or its own) ``portSpacing`` ``"top"`` (the default), each
+    side's ports run down from below the header, ``portStep`` apart; with
+    ``"even"``, each side's are spread along the body below the header,
+    port i of n at (i + 1/2)/n of it, each side on its own. The container
+    is drawn tall enough that even ports are never closer than
+    ``portStep``."""
     spec = _spec(node, vocabulary)
     container = GEOMETRY["container"]
     border = _border(node, spec, "full")
@@ -261,7 +343,7 @@ def port_positions(
                 y = top + (index + 0.5) / len(rows) * body
             else:
                 y = top + container["portsBelow"] + index * container["portStep"]
-            positions[port["id"]] = (x, y)
+            positions[str(port["id"])] = (x, y)
     return positions
 
 

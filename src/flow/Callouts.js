@@ -25,6 +25,25 @@ import { colorOf } from "./vocabulary";
 // and to the right.
 export const DEFAULT_OFFSET = { x: 36, y: -86 };
 const WIDTH = 220;
+// Several callouts on one anchor open apart (proposal 22): each one above
+// the last, and a little to the left, so each leader drops past the rules
+// and text below it rather than through them. The step is a clipped
+// callout's most (its byline and four lines of text), and a gap; one
+// opened whole may still reach the next.
+export const STACK_STEP = { x: -16, y: -92 };
+// Marks of several callouts on one anchor, in the list mode: side by side.
+const MARK_STEP = 20;
+
+/** A callout's anchor as a key: callouts with the same key share it. */
+function anchorKey(callout) {
+  const anchor = callout.anchor || {};
+  if (anchor.edge !== undefined) {
+    return `edge:${anchor.edge}`;
+  }
+  return anchor.port !== undefined
+    ? `port:${anchor.node}:${anchor.port}`
+    : `node:${anchor.node}`;
+}
 
 /** A handle's center on the canvas, or null when the node has no such port. */
 function handleCenter(internal, side, id) {
@@ -226,28 +245,40 @@ const OpenCallout = memo(function OpenCallout({
   );
 });
 
-/** A hidden callout's mark: a small note, or its number in the list mode. */
-function Mark({ callout, at, number, onToggle, onHover }) {
+/**
+ * A hidden callout's mark: a small note at its anchor (several on one
+ * anchor share one, with their count, opening them all), or its number in
+ * the list mode.
+ */
+function Mark({ group, at, number, onToggle, onHover }) {
   const labels = useLabels();
-  const spec = callout.spec || {};
+  const first = group[0];
+  const spec = first.spec || {};
   const accent = colorOf(spec.accent ?? "muted", null, "var(--sf-muted)");
+  const text = group.map((callout) => callout.text).join("\n\n");
+  const classes = ["sf-callout-mark", "nodrag", "nopan"];
+  if (number) {
+    classes.push("sf-callout-number");
+  } else if (group.length > 1) {
+    classes.push("sf-callout-count");
+  }
   return (
     <button
       type="button"
-      className={number ? "sf-callout-mark sf-callout-number nodrag nopan" : "sf-callout-mark nodrag nopan"}
-      data-callout={callout.id}
+      className={classes.join(" ")}
+      data-callout={group.map((callout) => callout.id).join(" ")}
       style={{ left: at.x, top: at.y, "--sf-accent": accent }}
-      title={number ? undefined : callout.text}
-      aria-label={fill(labels.note, { text: callout.text })}
+      title={number ? undefined : text}
+      aria-label={fill(labels.note, { text })}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
-        onToggle(callout.id);
+        onToggle(group);
       }}
-      onMouseEnter={() => onHover(callout.id)}
+      onMouseEnter={() => onHover(group)}
       onMouseLeave={() => onHover(null)}
     >
-      {number || <span className="sf-callout-mark-lines" />}
+      {number || (group.length > 1 ? group.length : <span className="sf-callout-mark-lines" />)}
     </button>
   );
 }
@@ -269,7 +300,7 @@ export function CalloutLayer({
   onToggle,
   onClick,
 }) {
-  const [hovered, setHovered] = useState(null);
+  const [hovered, setHovered] = useState(null);  // the ids hovered open
   const zoom = useViewportStore((state) => state.transform[2]);
   const edgesById = useMemo(
     () => new Map(edges.map((edge) => [edge.id, edge])),
@@ -295,44 +326,72 @@ export function CalloutLayer({
   const found = useInternalNodes(ids);
   const internals = new Map(found.map((node) => [node.id, node]));
 
-  const drawn = [];
-  const listed = [];
+  // Each callout's anchor and its place among those sharing it.
+  const placed = [];
+  const sharing = new Map();
   callouts.forEach((callout, index) => {
     const anchor = anchorOf(callout, internals, edgesById);
     if (!anchor) {
-      return;  // not measured yet, or its anchor is hidden (a collapsed container's child)
+      return;  // not measured yet
     }
-    const number = mode === "list" ? index + 1 : null;
-    const isOpen =
-      opened.has(callout.id) ||
-      hovered === callout.id ||
-      (mode === "shown" && !callout.hidden && !farOut);
-    if (!isOpen || mode !== "shown" || callout.hidden || farOut) {
-      drawn.push(
-        <Mark
-          key={`mark-${callout.id}`}
-          callout={callout}
-          at={anchor.mark}
-          number={number}
-          onToggle={onToggle}
-          onHover={mode === "hover" ? setHovered : () => {}}
-        />,
-      );
+    const key = anchorKey(callout);
+    const together = sharing.get(key) || [];
+    sharing.set(key, together);
+    const own = offsets[callout.id] || callout.offset;
+    // Only those placed by default stack: a callout the app (or a person)
+    // moved keeps its place.
+    const stacked = own ? null : together.filter((other) => !other.own).length;
+    const entry = { callout, anchor, key, own, stacked, number: mode === "list" ? index + 1 : null };
+    together.push(entry);
+    placed.push(entry);
+  });
+  const isOpen = (entry) =>
+    opened.has(entry.callout.id) ||
+    (hovered !== null && hovered.includes(entry.callout.id)) ||
+    (mode === "shown" && !entry.callout.hidden && !farOut);
+  // Clicking a shared mark opens all its callouts (or, all open, closes them).
+  const toggleGroup = (group) => {
+    const ids = group.map((callout) => callout.id);
+    const closed = ids.filter((id) => !opened.has(id));
+    for (const id of closed.length ? closed : ids) {
+      onToggle(id);
     }
-    if (isOpen) {
+  };
+  const hoverGroup = (group) => setHovered(group ? group.map((callout) => callout.id) : null);
+
+  const drawn = [];
+  const listed = [];
+  const marked = new Map();  // anchor key -> the entries shown as its mark
+  for (const entry of placed) {
+    const { callout, anchor } = entry;
+    const open = isOpen(entry);
+    if (!open || mode !== "shown" || callout.hidden || farOut) {
+      const group = marked.get(entry.key) || [];
+      marked.set(entry.key, group);
+      group.push(entry);
+    }
+    if (open) {
+      const offset =
+        entry.own ||
+        (entry.stacked
+          ? {
+              x: DEFAULT_OFFSET.x + entry.stacked * STACK_STEP.x,
+              y: DEFAULT_OFFSET.y + entry.stacked * STACK_STEP.y,
+            }
+          : DEFAULT_OFFSET);
       drawn.push(
         <OpenCallout
           key={`open-${callout.id}`}
           callout={callout}
           anchor={anchor}
-          offset={offsets[callout.id] || callout.offset || DEFAULT_OFFSET}
+          offset={offset}
           zoom={zoom}
           onMove={onMove}
           onClick={onClick}
         />,
       );
     }
-    if (number) {
+    if (entry.number) {
       listed.push(
         <button
           key={`row-${callout.id}`}
@@ -340,7 +399,7 @@ export function CalloutLayer({
           className="sf-callout-row"
           onClick={() => onToggle(callout.id)}
         >
-          <span className="sf-callout-number-static">{number}</span>
+          <span className="sf-callout-number-static">{entry.number}</span>
           <span>
             <Byline callout={callout} />
             <span className="sf-callout-text">{callout.text}</span>
@@ -348,7 +407,36 @@ export function CalloutLayer({
         </button>,
       );
     }
-  });
+  }
+  for (const group of marked.values()) {
+    const at = group[0].anchor.mark;
+    if (mode === "list") {
+      // Numbers side by side: each says which row of the list it is.
+      group.forEach((entry, index) => {
+        drawn.push(
+          <Mark
+            key={`mark-${entry.callout.id}`}
+            group={[entry.callout]}
+            at={{ x: at.x + index * MARK_STEP, y: at.y }}
+            number={entry.number}
+            onToggle={toggleGroup}
+            onHover={() => {}}
+          />,
+        );
+      });
+      continue;
+    }
+    drawn.push(
+      <Mark
+        key={`mark-${group[0].callout.id}`}
+        group={group.map((entry) => entry.callout)}
+        at={at}
+        number={null}
+        onToggle={toggleGroup}
+        onHover={mode === "hover" ? hoverGroup : () => {}}
+      />,
+    );
+  }
   return (
     <>
       <ViewportPortal>

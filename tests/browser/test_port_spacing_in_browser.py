@@ -65,7 +65,13 @@ def test_ports_are_where_python_says(serve, page):
     for node in ("even", "top", "short"):
         drawn = page.evaluate(DRAWN, node)
         rows = graph.node(node)
+        ports = {
+            row["id"]
+            for row in (rows.get("inputs") or []) + (rows.get("outputs") or [])
+        }
         for port, (x, y) in graph.port_positions(node).items():
+            if port not in ports:
+                continue  # "in" and "out": test_port_positions_in_browser's
             side = (
                 "left"
                 if any(r["id"] == port for r in rows.get("inputs") or [])

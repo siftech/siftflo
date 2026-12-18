@@ -161,6 +161,45 @@ function retarget(edges, nodes) {
   return drawn;
 }
 
+/**
+ * Callouts whose anchor is hidden inside a collapsed container, pointed at
+ * the nearest container shown instead (proposal 20), as edges are: a node's
+ * or a port's callout goes to the container, an edge's to its container
+ * when both its ends are inside it (an edge with one end hidden is drawn to
+ * the container, keeping its id, so its callout follows it already).
+ * Expanding the container puts them back.
+ */
+function calloutAnchors(callouts, nodes, edges) {
+  const hidden = new Set(nodes.filter((node) => node.hidden).map((node) => node.id));
+  if (!hidden.size || !callouts.length) {
+    return callouts;
+  }
+  const parents = new Map(nodes.map((node) => [node.id, node.parentId]));
+  const shown = (id) => {
+    let current = id;
+    while (hidden.has(current) && parents.get(current) !== undefined) {
+      current = parents.get(current);
+    }
+    return current;
+  };
+  const edgesById = new Map(edges.map((edge) => [edge.id, edge]));
+  return callouts.map((callout) => {
+    const anchor = callout.anchor || {};
+    if (anchor.node !== undefined) {
+      const id = String(anchor.node);
+      const to = shown(id);
+      return to === id ? callout : { ...callout, anchor: { node: to } };
+    }
+    if (anchor.edge !== undefined) {
+      const edge = edgesById.get(String(anchor.edge));
+      if (edge && hidden.has(edge.source) && shown(edge.source) === shown(edge.target)) {
+        return { ...callout, anchor: { node: shown(edge.source) } };
+      }
+    }
+    return callout;
+  });
+}
+
 /** The new items, each keeping what React Flow knows of it already: whether
  * it's selected, and (for the same graph from the app) where it was dragged. */
 function keepState(shown, fresh, samePositions) {
@@ -326,6 +365,10 @@ export default function Canvas(props) {
   );
   const shownEdges = useMemo(
     () => retarget(graph.edges, levelsShown),
+    [graph, levelsShown],
+  );
+  const shownCallouts = useMemo(
+    () => calloutAnchors(graph.callouts, levelsShown, graph.edges),
     [graph, levelsShown],
   );
 
@@ -619,9 +662,9 @@ export default function Canvas(props) {
                 {props.controls ? <Controls showInteractive={false} /> : null}
                 {props.minimap ? <MiniMap pannable zoomable /> : null}
                 {attention.faces.size ? <AttentionFaces faces={attention.faces} /> : null}
-                {graph.callouts.length ? (
+                {shownCallouts.length ? (
                   <CalloutLayer
-                    callouts={graph.callouts}
+                    callouts={shownCallouts}
                     mode={props.calloutMode}
                     edges={edges}
                     offsets={offsets}

@@ -206,8 +206,15 @@ canvas draws it that tall, and `node_size` says so.
 
 Its border ports run down each side from below its header, or, with
 `portSpacing: "even"` (on its kind or itself), spread evenly along each side,
-one alone at the middle. `graph.port_positions(id)` says where each is, so
-children can be laid out level with the ports that feed them:
+one alone at the middle.
+
+`graph.port_positions(id)` says where edges meet any node, as `{port: (x,
+y)}` from its top-left corner: a card's rows level with each row, a
+container's border ports down its sides, and every node's `"in"` and `"out"`
+(where an edge without a port meets it: at a card's or container's title, at
+a glyph's sides). Collapsed, or drawn as a glyph, a node's ports all meet at
+its title or its middle; pass `level=` to ask how it would be drawn. So an
+app can lay nodes out level with what they're tied to:
 
 ```python
 for port, (x, y) in graph.port_positions("task").items():
@@ -347,7 +354,10 @@ Flow(graph, id="flow", calloutMode="shown")  # or "hidden" (marks), "hover", "li
 
 A callout is drawn beside a rule, with a leader to its anchor. Dragged, it
 stays where it's left and reports `movedCallout` (`{id, offset}`): send the
-offset back in the callout's `offset` to keep it there.
+offset back in the callout's `offset` to keep it there. Several on one
+anchor open one above another; hidden, they share one mark with their count,
+which opens them all. A callout on something a collapsed container hides
+points at the container until it's expanded again.
 
 ## Vocabularies
 

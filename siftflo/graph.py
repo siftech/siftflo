@@ -548,13 +548,20 @@ class FlowGraph:
         below it. See :func:`siftflo.geometry.header_height`."""
         return geometry.header_height(self.node(id), self.vocabulary)
 
-    def port_positions(self, id: str) -> dict[str, tuple[float, float]]:
-        """Each border port's center on an expanded container, from its
-        top-left corner, as the canvas draws it (its ``portSpacing``, at
-        the height it's drawn), so the app can lay its children out level
-        with the ports that feed them. See
+    def port_positions(
+        self,
+        id: str,
+        *,
+        level: str | None = None,
+    ) -> dict[str, tuple[float, float]]:
+        """Where each edge meets node `id`, as the canvas draws it at
+        `level` (its own, else full): {port: (x, y)} from the node's
+        top-left corner, for its rows' ports and its "in" and "out"; a
+        card's rows level with each row, a container's border ports down
+        its sides, a glyph's at its sides' middle. So an app can lay its
+        nodes out level with what they're tied to. See
         :func:`siftflo.geometry.port_positions`."""
-        return geometry.port_positions(self.node(id), self.vocabulary)
+        return geometry.port_positions(self.node(id), self.vocabulary, level=level)
 
     def container_min_height(self, id: str) -> float:
         """The least an expanded container is drawn: its header, then its

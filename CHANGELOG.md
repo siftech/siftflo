@@ -8,6 +8,32 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.14.0 (2026-12-18)
+
+### Added
+
+- `port_positions` for every node (proposal 21): a card's rows level with
+  each row, a glyph's at its sides' middle, and every node's `"in"` and
+  `"out"`, at its title (or a glyph's sides). A compact card, a collapsed
+  container, or any node drawn as a glyph meets all its ports there too.
+  `level=` asks how a node would be drawn at that level. A browser test
+  holds the canvas to it for each shape.
+- Several callouts on one anchor (proposal 22) open apart, each one above
+  the last and a little to its left, so leaders don't cross the notes below
+  them; a callout with its own `offset` (or dragged) keeps its place.
+  Hidden, or in the hover mode, they share one mark showing their count;
+  clicking (or hovering) it opens them all. In the list mode, their numbers
+  sit side by side.
+
+### Changed
+
+- A callout on a node, port, or edge that a collapsed container hides
+  points at that container (proposal 20), as edges do, and goes back when
+  it's expanded.
+- **Breaking:** a container's `port_positions` now includes `"in"` and
+  `"out"`, besides its border ports. Code that read every entry as a border
+  port should keep only its rows' ids.
+
 ## 0.13.0 (2026-12-18)
 
 ### Added
