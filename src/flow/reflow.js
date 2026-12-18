@@ -13,7 +13,7 @@
 
 import {
   cardBorder,
-  containerMinHeight,
+  containerHeight,
   descriptionHeight,
   hasPorts,
   GEOMETRY,
@@ -58,7 +58,7 @@ export function nodeSize(node, level, ring) {
   if (node.shape === "container" && shown === "full") {
     return [
       node.width || spec.width || container.width,
-      Math.max(node.height || container.height, containerMinHeight(node, spec)),
+      containerHeight(node, spec),
     ];
   }
   const width = nodeWidth(node, spec, node.shape, shown);

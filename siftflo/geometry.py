@@ -200,6 +200,46 @@ def header_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
     )
 
 
+def container_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
+    """An expanded container's height as drawn: the app's (or the
+    default), but never less than :func:`container_min_height`."""
+    return max(
+        node.get("height") or GEOMETRY["container"]["height"],
+        container_min_height(node, vocabulary),
+    )
+
+
+def port_positions(
+    node: Mapping[str, Any],
+    vocabulary: Vocabulary,
+) -> dict[str, tuple[float, float]]:
+    """Each border port's center on an expanded container, from its
+    top-left corner, as the canvas draws it: inputs on the left border,
+    outputs on the right. With its kind's (or its own) ``portSpacing``
+    ``"top"`` (the default), each side's ports run down from below the
+    header, ``portStep`` apart; with ``"even"``, each side's are spread
+    along the body below the header, port i of n at (i + 1/2)/n of it,
+    each side on its own. The container is drawn tall enough that even
+    ports are never closer than ``portStep``."""
+    spec = _spec(node, vocabulary)
+    container = GEOMETRY["container"]
+    border = _border(node, spec, "full")
+    width = node.get("width") or spec.get("width") or container["width"]
+    top = header_height(node, vocabulary)
+    body = container_height(node, vocabulary) - border - top
+    even = (node.get("portSpacing") or spec.get("portSpacing")) == "even"
+    positions: dict[str, tuple[float, float]] = {}
+    for side, x in (("inputs", border), ("outputs", width - border)):
+        rows = node.get(side) or []
+        for index, port in enumerate(rows):
+            if even:
+                y = top + (index + 0.5) / len(rows) * body
+            else:
+                y = top + container["portsBelow"] + index * container["portStep"]
+            positions[port["id"]] = (x, y)
+    return positions
+
+
 def container_min_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
     """The least an expanded container is drawn: its header, then its
     border ports down its busier side (inputs left, outputs right), and
@@ -312,10 +352,7 @@ def node_size(
         container = GEOMETRY["container"]
         return (
             node.get("width") or spec.get("width") or container["width"],
-            max(
-                node.get("height") or container["height"],
-                container_min_height(node, vocabulary),
-            ),
+            container_height(node, vocabulary),
         )
     width = _width(node, spec, shown)
     border = _card_border(node, spec)

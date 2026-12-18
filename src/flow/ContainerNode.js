@@ -12,13 +12,9 @@ import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import CardNode from "./CardNode";
 import { CardStatus, MarkChips, Progress } from "./status";
-import { GEOMETRY, hasPorts, headerHeight, nodeText, titleRowHeight } from "./geometry";
+import { borderPortTops, hasPorts, nodeText, titleRowHeight } from "./geometry";
 import { Lines, TitleText, tooltipOf } from "./TextLines";
 
-// Where the first border port sits below the header (its title row, and
-// description), and the step between them (geometry.json, which Python's
-// container_min_height reads too).
-const { portsBelow: BELOW_HEADER, portStep: PORT_STEP } = GEOMETRY.container;
 
 function ContainerNode(props) {
   const { id, data, selected } = props;
@@ -36,13 +32,14 @@ function ContainerNode(props) {
   if (color) {
     classes.push("sf-colored");
   }
-  // The header's lines at the container's width (Python's header_height,
-  // which counts the top border: ports sit inside it, so it's taken off).
+  // The header's lines at the container's width (Python's header_height).
   const text = nodeText(data, spec, "container", "full");
   const ruled = text.description.length > 0 && hasPorts(data);
+  // Each side's ports' centers (Python's port_positions), from the
+  // container's top; a port's style is from inside its border.
   const border = color ? 2 : 1;
-  const header = headerHeight(data, spec) - border;
-  const at = (index) => ({ top: header + BELOW_HEADER + index * PORT_STEP });
+  const inputTops = borderPortTops(data, spec, (data.inputs || []).length);
+  const outputTops = borderPortTops(data, spec, (data.outputs || []).length);
   return (
     <div
       className={classes.join(" ")}
@@ -96,26 +93,26 @@ function ContainerNode(props) {
             side="target"
             spec={portSpecs[row.id]}
             color={color}
-            style={at(index)}
+            style={{ top: inputTops[index] - border }}
           />
-          <Port node={id} port={row.id} side="source" hidden at="left" style={at(index)} />
-          <div className="sf-border-label sf-border-left" style={at(index)}>
+          <Port node={id} port={row.id} side="source" hidden at="left" style={{ top: inputTops[index] - border }} />
+          <div className="sf-border-label sf-border-left" style={{ top: inputTops[index] - border }}>
             {row.label ?? row.id}
           </div>
         </div>
       ))}
       {(data.outputs || []).map((row, index) => (
         <div key={`out-${row.id}`}>
-          <Port node={id} port={row.id} side="target" hidden at="right" style={at(index)} />
+          <Port node={id} port={row.id} side="target" hidden at="right" style={{ top: outputTops[index] - border }} />
           <Port
             node={id}
             port={row.id}
             side="source"
             spec={portSpecs[row.id]}
             color={color}
-            style={at(index)}
+            style={{ top: outputTops[index] - border }}
           />
-          <div className="sf-border-label sf-border-right" style={at(index)}>
+          <div className="sf-border-label sf-border-right" style={{ top: outputTops[index] - border }}>
             {row.label ?? row.id}
           </div>
         </div>

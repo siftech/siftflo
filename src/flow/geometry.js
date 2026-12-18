@@ -166,6 +166,34 @@ export function headerHeight(node, spec) {
   );
 }
 
+/** An expanded container's height as drawn: the app's (or the default),
+ * never less than containerMinHeight. */
+export function containerHeight(node, spec) {
+  return Math.max(node.height || GEOMETRY.container.height, containerMinHeight(node, spec));
+}
+
+/**
+ * A side's border ports' centers, from the container's top (Python's
+ * port_positions): with portSpacing "top" (the default), down from below
+ * the header, portStep apart; with "even", spread along the body below the
+ * header, port i of n at (i + 1/2)/n of it.
+ */
+export function borderPortTops(node, spec, count) {
+  const { container } = GEOMETRY;
+  const top = headerHeight(node, spec);
+  const body = containerHeight(node, spec) - borderAt(node, spec, "container", "full") - top;
+  const even = (node.portSpacing || spec.portSpacing) === "even";
+  const tops = [];
+  for (let index = 0; index < count; index += 1) {
+    tops.push(
+      even
+        ? top + ((index + 0.5) / count) * body
+        : top + container.portsBelow + index * container.portStep,
+    );
+  }
+  return tops;
+}
+
 /** The least an expanded container is drawn: its header, then its border
  * ports down its busier side, and room below the last. */
 export function containerMinHeight(node, spec) {

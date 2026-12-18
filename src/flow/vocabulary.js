@@ -13,7 +13,7 @@ export { PRESETS };
 // small glyph at its family's size; an edge kind's labels by edgeLabels).
 // Python's check_graph reports the same (siftflo.graph.CHOICES).
 export const CHOICES = {
-  nodes: { size: Object.keys(GEOMETRY.glyph.sizes) },
+  nodes: { size: Object.keys(GEOMETRY.glyph.sizes), portSpacing: ["top", "even"] },
   edges: { labels: ["always", "hover", "off"] },
 };
 

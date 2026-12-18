@@ -8,6 +8,24 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.12.0 (2026-12-18)
+
+### Added
+
+- A container's `portSpacing` (its kind's, or its own; `port_spacing=` in
+  `add_container`): `"top"` (the default, as before: each side's border
+  ports run down from below the header, `portStep` apart) or `"even"`:
+  each side's spread along the body below the header, port i of n at
+  (i + ½)/n of it, each side on its own, so a lone port sits at the middle.
+  A container is drawn tall enough that even ports are never closer than
+  `portStep`.
+- `graph.port_positions(id)` (and `siftflo.geometry`'s): each border
+  port's center, from the container's top-left corner, as drawn, so an app
+  can lay children out level with the ports that feed them;
+  `geometry.container_height` (the height drawn).
+- `check()` (and the canvas) report a node's own `portSpacing` outside its
+  choices, as "unknown choice" for the node; a kind's, for the kind.
+
 ## 0.11.1 (2026-12-18)
 
 ### Fixed

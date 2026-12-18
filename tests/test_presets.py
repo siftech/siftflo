@@ -19,6 +19,7 @@ FIELDS = {
         "size",
         "label",
         "titleLines",
+        "portSpacing",
     },
     "ports": {"shape", "fill", "stroke", "size"},
     "edges": {
@@ -47,6 +48,7 @@ CHOICES = {
     ("edges", "join"): {"any"},
     ("marks", "dash"): {"dashed"},
     ("nodes", "size"): {"small"},
+    ("nodes", "portSpacing"): {"top", "even"},
     ("edges", "labels"): {"always", "hover", "off"},
 }
 

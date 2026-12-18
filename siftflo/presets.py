@@ -14,8 +14,10 @@ or ``{"path": "..."}`` in a 14 x 14 box), ``picture`` ("round" for agents,
 "square" for records), ``border`` ("solid" or "dashed"), ``width`` (a card's,
 in px), ``size`` ("small": a glyph's shape and icon at two thirds, for minor
 nodes such as waypoints; pictures keep their size), ``titleLines`` (the most
-lines its title wraps to; one by default), and ``label`` (its word in a
-legend; else its name).
+lines its title wraps to; one by default), ``label`` (its word in a
+legend; else its name), and ``portSpacing`` (a container's: "top", its
+border ports run down from below its header, the default; or "even",
+spread along each side).
 
 Port kinds: ``shape`` ("dot", "square", "diamond", or "none"), ``fill`` and
 ``stroke`` (a color, a theme name such as "ink" or "muted", "data" for the

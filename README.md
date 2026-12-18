@@ -180,6 +180,16 @@ A container is the size the app gives it, but never shorter than its header
 and the border ports down its busier side need (`container_min_height`): the
 canvas draws it that tall, and `node_size` says so.
 
+Its border ports run down each side from below its header, or, with
+`portSpacing: "even"` (on its kind or itself), spread evenly along each side,
+one alone at the middle. `graph.port_positions(id)` says where each is, so
+children can be laid out level with the ports that feed them:
+
+```python
+for port, (x, y) in graph.port_positions("task").items():
+    ...  # place the child fed by `port` at height y
+```
+
 ## Text that wraps
 
 A title is one line, cut short with "…", unless its node or kind says

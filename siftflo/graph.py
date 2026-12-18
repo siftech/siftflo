@@ -355,17 +355,22 @@ class FlowGraph:
         marks: Iterable[str] = (),
         description: str | None = None,
         title_lines: int | None = None,
+        port_spacing: str | None = None,
         **extra: Any,
     ) -> str:
         """Add a container: nodes naming it as their `parent` sit inside
         it, at positions relative to its top-left corner (`at`), below its
         header (:meth:`header_height`: its title row and its `description`,
         wrapped at its width). Its inputs and outputs are ports on its
-        border, facing both ways. Muted, it mutes what's inside it too.
+        border, facing both ways, run down from the header or spread evenly
+        along each side (`port_spacing`, "top" or "even"; else its kind's;
+        :meth:`port_positions` says where). Muted, it mutes what's inside it
+        too.
         """
         fields = {
             "description": description,
             "titleLines": title_lines,
+            "portSpacing": port_spacing,
             "width": width,
             "height": height,
             "inputs": [dict(item) for item in inputs] or None,
@@ -541,6 +546,14 @@ class FlowGraph:
         below it. See :func:`siftflo.geometry.header_height`."""
         return geometry.header_height(self.node(id), self.vocabulary)
 
+    def port_positions(self, id: str) -> dict[str, tuple[float, float]]:
+        """Each border port's center on an expanded container, from its
+        top-left corner, as the canvas draws it (its ``portSpacing``, at
+        the height it's drawn), so the app can lay its children out level
+        with the ports that feed them. See
+        :func:`siftflo.geometry.port_positions`."""
+        return geometry.port_positions(self.node(id), self.vocabulary)
+
     def container_min_height(self, id: str) -> float:
         """The least an expanded container is drawn: its header, then its
         border ports down its busier side. Given less, it's drawn this tall
@@ -687,6 +700,7 @@ def check_graph(graph: Mapping[str, Any]) -> list[dict[str, Any]]:
         if node.get("status") is not None:
             _kind_spec(vocabulary, "statuses", node["status"], problems, node=node_key)
         _check_marks(vocabulary, node.get("marks"), problems, node=node_key)
+        _check_node_choices(node, problems, node_key)
         if node.get("parent") is not None:
             parents.append((node_key, str(node["parent"])))
     for node_key, parent in parents:
@@ -804,7 +818,10 @@ def _resolve_vocabulary(
 # checks them (vocabulary.js's CHOICES): a value outside them is reported
 # once, for its kind, and drawn as if unset.
 CHOICES: dict[str, dict[str, tuple[str, ...]]] = {
-    "nodes": {"size": tuple(geometry.GEOMETRY["glyph"]["sizes"])},
+    "nodes": {
+        "size": tuple(geometry.GEOMETRY["glyph"]["sizes"]),
+        "portSpacing": ("top", "even"),
+    },
     "edges": {"labels": ("always", "hover", "off")},
 }
 
@@ -855,6 +872,34 @@ def _kind_spec(
         )
         return kinds["default"]
     return kinds[kind]
+
+
+# A node's own fields that take one of a few names (a kind's are checked
+# with the vocabulary, CHOICES): reported for the node, drawn as if unset.
+NODE_CHOICES: dict[str, tuple[str, ...]] = {"portSpacing": ("top", "even")}
+
+
+def _check_node_choices(
+    node: Mapping[str, Any],
+    problems: list[dict[str, Any]],
+    node_key: str,
+) -> None:
+    for field, choices in NODE_CHOICES.items():
+        value = node.get(field)
+        if value is None or value in choices:
+            continue
+        problems.append(
+            {
+                "problem": "unknown choice",
+                "node": node_key,
+                "field": field,
+                "value": value,
+                "detail": (
+                    f'{field} is one of {", ".join(choices)}, not "{value}"; '
+                    "drawn as if unset"
+                ),
+            },
+        )
 
 
 def _check_marks(

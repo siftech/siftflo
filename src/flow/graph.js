@@ -6,7 +6,7 @@
 // callout anchored to nothing are reported too.
 
 import {
-  containerMinHeight,
+  containerHeight,
   GEOMETRY,
   glyphExtent,
   glyphScale,
@@ -114,6 +114,7 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       statusSpec: statusSpec(vocabulary, node.status, problems, { node: id }),
       markList: markSpecs(vocabulary, node.marks, problems, { node: id }),
     };
+    checkNodeChoices(node, problems, id);
     const flowNode = {
       id,
       type: shape === "glyph" ? "glyph" : shape === "container" ? "container" : "card",
@@ -125,10 +126,7 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       // but never less than its header and border ports need.
       flowNode.style = {
         width: node.width || spec.width || GEOMETRY.container.width,
-        height: Math.max(
-          node.height || GEOMETRY.container.height,
-          containerMinHeight(node, spec),
-        ),
+        height: containerHeight(node, spec),
       };
     }
     if (shape === "glyph") {
@@ -240,6 +238,27 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
   // (siftflo 0.2.0 to 0.11.0 lifted such edges by one more level, which
   // drew them over the children.)
   return { nodes: parentsFirst(nodes), edges };
+}
+
+// A node's own fields that take one of a few names (a kind's are checked
+// with the vocabulary, CHOICES): reported for the node, drawn as if unset.
+// Python's NODE_CHOICES reports the same.
+const NODE_CHOICES = { portSpacing: ["top", "even"] };
+
+function checkNodeChoices(node, problems, id) {
+  for (const [field, choices] of Object.entries(NODE_CHOICES)) {
+    const value = node[field];
+    if (value === undefined || value === null || choices.includes(value)) {
+      continue;
+    }
+    problems.push({
+      problem: "unknown choice",
+      node: id,
+      field,
+      value,
+      detail: `${field} is one of ${choices.join(", ")}, not "${value}"; drawn as if unset`,
+    });
+  }
 }
 
 /** A node's status's spec (the default's, reporting an unknown one), or

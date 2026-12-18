@@ -103,6 +103,6 @@ def test_known_choices_pass():
     graph.add_edge("card", "small", kind="quote", label="a quote")
     assert graph.check() == []
     assert CHOICES == {
-        "nodes": {"size": ("small",)},
+        "nodes": {"size": ("small",), "portSpacing": ("top", "even")},
         "edges": {"labels": ("always", "hover", "off")},
     }
