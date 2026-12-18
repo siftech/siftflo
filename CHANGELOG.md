@@ -8,6 +8,20 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.11.1 (2026-12-18)
+
+### Fixed
+
+- A container's children are drawn above the edges among them, as nodes
+  are above edges everywhere else. siftflo lifted those edges a level (so
+  the container wouldn't cover them), but React Flow already draws an edge
+  at its deeper end's level, so the lift drew them over the children; it's
+  gone, at every depth.
+- A selected container draws the selection ring, as a card does.
+- A container's header ends in one line where border ports follow its
+  description: the band's own bottom border, in place of a rule above a
+  strip of the card's color. Its height (`header_height`) is unchanged.
+
 ## 0.11.0 (2026-12-18)
 
 ### Added

@@ -290,7 +290,8 @@
     color: var(--sf-muted);
   }
 
-  .siftflo .react-flow__node.selected .sf-card {
+  .siftflo .react-flow__node.selected .sf-card,
+  .siftflo .react-flow__node.selected .sf-container {
     outline: 2px solid var(--sf-selection);
     outline-offset: 3px;
   }
@@ -745,6 +746,18 @@
     display: flow-root;
     background: var(--sf-card);
     border-radius: 11px 11px 0 0;
+  }
+
+  /* Border ports below a description: one line where the header's band
+     meets the tint (proposal 18), its foot's border, not a rule floating
+     above a strip of the card's color. The description keeps the rule's
+     spacing above it, so the band is as tall as header_height says. */
+  .siftflo .sf-container-header.sf-ruled {
+    border-bottom: var(--sf-divider-line) solid var(--sf-line);
+  }
+
+  .siftflo .sf-container-header.sf-ruled .sf-description {
+    margin-bottom: calc(var(--sf-divider-above) + var(--sf-divider-below));
   }
 
   .siftflo .sf-container-title {

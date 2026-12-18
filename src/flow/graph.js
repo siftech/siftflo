@@ -233,7 +233,12 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
     edges.push(flowEdge);
   }
   markAlternatives(edges);
-  liftEdgesInContainers(edges, nodes);
+  // No edge is lifted by hand (0.11.1): React Flow already draws a child one
+  // level above its container and an edge at its deeper end's level, so an
+  // edge inside a container is above the container and level with its
+  // nodes, which are drawn after it: nodes above edges at every depth.
+  // (siftflo 0.2.0 to 0.11.0 lifted such edges by one more level, which
+  // drew them over the children.)
   return { nodes: parentsFirst(nodes), edges };
 }
 
@@ -318,20 +323,6 @@ function markAlternatives(edges) {
   for (const group of groups.values()) {
     if (group.length > 1) {
       group[0].data = { ...group[0].data, orArc: true };
-    }
-  }
-}
-
-/**
- * Edges between a container's children (or from its border to them) are
- * drawn above the container, which would otherwise cover them: edges sit
- * beneath nodes, and a container is a node.
- */
-function liftEdgesInContainers(edges, nodes) {
-  const parentOf = new Map(nodes.map((node) => [node.id, node.parentId]));
-  for (const edge of edges) {
-    if (parentOf.get(edge.source) || parentOf.get(edge.target)) {
-      edge.zIndex = 1;
     }
   }
 }

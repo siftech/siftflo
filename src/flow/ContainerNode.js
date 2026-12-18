@@ -59,7 +59,7 @@ function ContainerNode(props) {
       />
       {/* The header: title row and description, on the card's color as
           one band (proposal 14), the tinted area beginning below it. */}
-      <div className="sf-container-header">
+      <div className={ruled ? "sf-container-header sf-ruled" : "sf-container-header"}>
       <div
         className={
           text.title
@@ -82,13 +82,11 @@ function ContainerNode(props) {
       </div>
       {text.description.length ? (
         <Lines
-          className={ruled ? "sf-description sf-ruled" : "sf-description"}
+          className="sf-description"
           lines={text.description}
           title={text.cut.description ? data.description : undefined}
         />
       ) : null}
-      {/* A rule across the header's foot when border ports follow. */}
-      {ruled ? <div className="sf-divider" /> : null}
       </div>
       {(data.inputs || []).map((row, index) => (
         <div key={`in-${row.id}`}>
