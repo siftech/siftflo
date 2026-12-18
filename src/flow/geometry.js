@@ -63,6 +63,17 @@ export const PICTURE_GAP = GEOMETRY.glyph.pictureGap;
 export const STACK_STEP = GEOMETRY.glyph.stackStep;
 export const STACK_LAYERS_MAX = GEOMETRY.glyph.stackLayersMax;
 
+// A glyph kind's `size` (proposal 9): how much of its family's size its
+// shape and icon are drawn at. A minor node (a waypoint, an aside) says
+// what it is without competing with the nodes that matter. Its ring keeps
+// its width, as every glyph's does, and pictures keep their size.
+export const GLYPH_SIZES = GEOMETRY.glyph.sizes;
+
+/** How much of its family's size a glyph of this kind is drawn at. */
+export function glyphScale(spec, picture = false) {
+  return picture ? 1 : GLYPH_SIZES[spec && spec.size] ?? 1;
+}
+
 /**
  * The measures that size cards, labels, and containers, as CSS variables
  * on the frame: siftflo.css reads them, never numbers of its own.
@@ -184,7 +195,7 @@ function convexHull(points) {
  * height from its center, out to its ring's outer edge when it has one, so
  * edges never end inside a ring (where its gap would show them through).
  */
-export function glyphExtent(family, picture, colored, ringWeight) {
+export function glyphExtent(family, picture, colored, ringWeight, scale = 1) {
   const strokeHalf = (RING * ringWeight) / 2;
   if (picture) {
     const outer = colored ? PLATE + PICTURE_GAP + RING * ringWeight : PLATE;
@@ -192,10 +203,12 @@ export function glyphExtent(family, picture, colored, ringWeight) {
   }
   const half = SHAPE_HALF[family] || SHAPE_HALF.known;
   if (!colored) {
-    return { x: half.x, y: half.y };
+    return { x: half.x * scale, y: half.y * scale };
   }
+  // The shape scales; its ring's stroke doesn't (the same width on every
+  // glyph), so the ring's outer edge is the scaled shape plus half of it.
   return {
-    x: half.x * RING_SCALE + strokeHalf,
-    y: half.y * RING_SCALE + strokeHalf,
+    x: half.x * RING_SCALE * scale + strokeHalf,
+    y: half.y * RING_SCALE * scale + strokeHalf,
   };
 }

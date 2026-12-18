@@ -15,6 +15,9 @@ export const EdgeLitContext = createContext(null);
 
 /** Whether an edge's label shows when labels show on hover: the edge, or a
  * node at either end, hovered or selected. */
+// An edge kind's label modes (its spec's `labels`), over edgeLabels.
+const LABEL_MODES = ["always", "hover", "off"];
+
 function isLit(lit, id, source, target, selected) {
   if (selected) {
     return true;
@@ -167,6 +170,8 @@ function SiftEdge({
               "sf-edge-label",
               "nodrag",
               "nopan",
+              // Its kind's own label mode, over the canvas's (proposal 10).
+              LABEL_MODES.includes(spec.labels) ? `sf-labels-${spec.labels}` : "",
               isLit(lit, id, source, target, selected) ? "sf-lit" : "",
               // A muted edge's label is muted with it (it's drawn apart from
               // the edge, so the edge's class can't reach it), unless chosen.

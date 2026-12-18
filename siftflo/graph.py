@@ -692,9 +692,12 @@ def _resolve_vocabulary(
 ) -> Vocabulary:
     """As the canvas resolves it: the named preset (or workflow's, reporting
     an unknown name) under the given vocabulary; with no preset named, the
-    given vocabulary alone."""
+    given vocabulary alone. Either way, a kind's field outside its choices
+    is reported."""
     if preset_name is None:
-        return extend({}, overrides)
+        vocabulary = extend({}, overrides)
+        _check_choices(vocabulary, problems)
+        return vocabulary
     try:
         base = preset(preset_name)
     except KeyError:
@@ -706,7 +709,40 @@ def _resolve_vocabulary(
             },
         )
         base = preset("workflow")
-    return extend(base, overrides)
+    vocabulary = extend(base, overrides)
+    _check_choices(vocabulary, problems)
+    return vocabulary
+
+
+# The fields whose values are one of a few names, by section, as the canvas
+# checks them (vocabulary.js's CHOICES): a value outside them is reported
+# once, for its kind, and drawn as if unset.
+CHOICES: dict[str, dict[str, tuple[str, ...]]] = {
+    "nodes": {"size": tuple(geometry.GEOMETRY["glyph"]["sizes"])},
+    "edges": {"labels": ("always", "hover", "off")},
+}
+
+
+def _check_choices(vocabulary: Vocabulary, problems: list[dict[str, Any]]) -> None:
+    for section, fields in CHOICES.items():
+        for kind, spec in vocabulary[section].items():
+            for field, choices in fields.items():
+                value = spec.get(field)
+                if value is None or value in choices:
+                    continue
+                problems.append(
+                    {
+                        "problem": "unknown choice",
+                        "section": section,
+                        "kind": kind,
+                        "field": field,
+                        "value": value,
+                        "detail": (
+                            f'{section} kind "{kind}": {field} is one of '
+                            f'{", ".join(choices)}, not "{value}"; drawn as if unset'
+                        ),
+                    },
+                )
 
 
 def _kind_spec(

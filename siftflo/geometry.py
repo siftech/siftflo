@@ -79,15 +79,26 @@ def stack_layers(count: Any) -> int:
     return min(number - 1, GEOMETRY["glyph"]["stackLayersMax"]) if number > 1 else 0
 
 
+def glyph_scale(spec: Mapping[str, Any], *, picture: bool = False) -> float:
+    """How much of its family's size a glyph of this kind is drawn at: its
+    spec's ``size`` (``"small"``: two thirds), else 1. Pictures keep their
+    size."""
+    if picture:
+        return 1.0
+    return GEOMETRY["glyph"]["sizes"].get(spec.get("size"), 1.0)
+
+
 def glyph_extent(
     family: str,
     *,
     picture: bool,
     colored: bool,
     ring: float,
+    scale: float = 1.0,
 ) -> tuple[float, float]:
     """Half a glyph's width and height from its center: out to its ring's
-    outer edge when it has one (a data color), so edges end there."""
+    outer edge when it has one (a data color), so edges end there. A small
+    glyph's shape is scaled by ``scale``; its ring's stroke isn't."""
     glyph = GEOMETRY["glyph"]
     stroke = glyph["ring"] * ring
     if picture:
@@ -97,10 +108,10 @@ def glyph_extent(
         return outer, outer
     half = glyph["half"].get(family, glyph["half"]["known"])
     if not colored:
-        return half["x"], half["y"]
+        return half["x"] * scale, half["y"] * scale
     return (
-        half["x"] * glyph["ringScale"] + stroke / 2,
-        half["y"] * glyph["ringScale"] + stroke / 2,
+        half["x"] * glyph["ringScale"] * scale + stroke / 2,
+        half["y"] * glyph["ringScale"] * scale + stroke / 2,
     )
 
 
@@ -131,13 +142,16 @@ def node_size(
     card = GEOMETRY["card"]
     if shown == "glyph":
         if shape == "glyph":
+            scale = glyph_scale(spec, picture=bool(node.get("image")))
             x, y = glyph_extent(
                 spec.get("family") or "known",
                 picture=bool(node.get("image")),
                 colored=bool(node.get("color")),
                 ring=ring,
+                scale=scale,
             )
-            reach = stack_layers(node.get("stack")) * GEOMETRY["glyph"]["stackStep"]
+            step = GEOMETRY["glyph"]["stackStep"]
+            reach = stack_layers(node.get("stack")) * step * scale
             return (x + reach) * 2, (y + reach) * 2
         # A card (or container) at glyph level: its family's shape, no stack.
         x, y = glyph_extent(

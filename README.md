@@ -121,7 +121,11 @@ positions relative to it; its inputs and outputs are ports on its border,
 facing both ways, so an edge from outside meets one and an edge from inside
 leaves it. Collapsed, a container is a card whose rows are its border ports.
 A glyph's `stack` draws a few alike as layers; a node's `badge`
-(`{"text": "2", "color": ..., "title": ...}`) sits at its upper right.
+(`{"text": "2", "color": ..., "title": ...}`) sits at its upper right. A
+glyph kind's `size: "small"` draws its shape and icon at two thirds, for
+minor nodes (a waypoint, an aside) that should say what they are without
+competing with the ones that matter; its ring keeps its width, and
+`node_size` and reflow know its size.
 
 A node or edge that's `muted` is drawn faint (off the path a reader follows,
 switched off, filtered but kept), whole again while hovered or selected; a
@@ -199,7 +203,26 @@ Edge labels, and labels drawn outside a node (a container's border ports),
 show `"always"`, while hovered or selected (`"hover"`: an edge's label while
 it, or a node at either end, is), or `"off"`: `edgeLabels` and
 `portLabels`. Switching redraws nothing. A card's rows are its content, and
-always show.
+always show. An edge kind's `labels` (`"always"`, `"hover"`, or `"off"`)
+wins over `edgeLabels` for edges of that kind: an app whose quotes carry
+the point shows them always, the rest on hover.
+
+## Highlighting from beside the canvas
+
+An app often points into the canvas from beside it: hovering an entry in a
+list (a finding, a search result) lights up the nodes it's about.
+`highlighted` is a list of node ids, drawn with a ring set off by a gap and
+lit from behind by a glow, in `--sf-highlight`; a muted node is drawn whole
+while it's highlighted, and a node hidden in a collapsed container lights
+the container. Changing it redraws no node, so a page's own script can set
+it as the pointer moves, with no trip to the server:
+
+```js
+dash_clientside.set_props("flow", {highlighted: ["search", "rank"]});
+```
+
+Ids the graph lacks are ignored. The canvas never sets `highlighted` itself:
+a person's own choice is `selectedNodes`.
 
 ## Callouts
 
@@ -263,7 +286,8 @@ clicked item's `data` (a port's, its node's).
 
 The look is CSS variables on the frame (`.siftflo`): `--sf-ink`,
 `--sf-muted`, `--sf-line`, `--sf-edge`, `--sf-ground`, `--sf-card`,
-`--sf-glyph`, `--sf-selection`, `--sf-font`, and others, light and dark.
+`--sf-glyph`, `--sf-selection`, `--sf-highlight`, `--sf-font`, and others,
+light and dark.
 siftflo's styles sit in a CSS cascade layer after React Flow's, so an app's
 own CSS overrides them without fighting specificity. The canvas's few words
 (the level buttons' names, a note mark's spoken label) are `labels`, over

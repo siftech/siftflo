@@ -12,7 +12,8 @@ Node kinds: ``shape`` ("card", "glyph", or "container"), ``family`` ("doing", "k
 "judged": a glyph's outline and a card's badge), ``icon`` (a built-in name,
 or ``{"path": "..."}`` in a 14 x 14 box), ``picture`` ("round" for agents,
 "square" for records), ``border`` ("solid" or "dashed"), ``width`` (a card's,
-in px).
+in px), ``size`` ("small": a glyph's shape and icon at two thirds, for minor
+nodes such as waypoints; pictures keep their size).
 
 Port kinds: ``shape`` ("dot", "square", "diamond", or "none"), ``fill`` and
 ``stroke`` (a color, a theme name such as "ink" or "muted", "data" for the
@@ -23,7 +24,11 @@ Edge kinds: ``dash`` ("dashed", "dotted", or an SVG dash pattern),
 ``weight`` (a multiple of the edge width), ``takesColor`` (false for
 edges that carry no confidence, which stay the theme's edge color), and
 ``join`` ("any": edges of the kind arriving at one port are alternatives,
-an arc drawn across them).
+an arc drawn across them), ``labels`` ("always", "hover", or "off": the
+kind's labels shown so, over the canvas's ``edgeLabels``).
+
+A ``size`` or ``labels`` outside its choices is reported by ``check()`` (as
+the canvas reports it: once, for its kind) and drawn as if unset.
 
 Callout kinds: ``icon`` (as a node kind's) and ``accent`` (a color or a
 theme name), who wrote a note; ``label``, a name for its byline when the

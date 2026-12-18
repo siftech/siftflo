@@ -8,6 +8,27 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.7.0 (2026-12-17)
+
+### Added
+
+- `highlighted`: node ids an app points at from beside the canvas (a list
+  entry hovered), drawn with a ring set off by a gap and a glow in
+  `--sf-highlight` (round 12b), whole even when muted; a node hidden in a
+  collapsed container lights the container, and unknown ids are ignored.
+  The canvas writes one style rule for the ids, so changing it redraws no
+  node, and a page's script can set it with `dash_clientside.set_props`.
+  The look's parts are variables (`--sf-highlight-ring`,
+  `--sf-highlight-gap`, `--sf-highlight-glow`), stronger in dark mode.
+- A glyph kind's `size: "small"`: its shape, icon, and stack at two thirds
+  (`geometry.json`'s `glyph.sizes`), its ring the same width as any
+  glyph's, pictures unchanged; `node_size`, `label_box`, and reflow agree.
+- An edge kind's `labels` (`"always"`, `"hover"`, `"off"`), over
+  `edgeLabels` for edges of that kind.
+- `check()` reports a kind's `size` or `labels` outside its choices
+  (`"unknown choice"`, once per kind, as the canvas does); it's drawn as if
+  unset. `siftflo.graph.CHOICES` lists them.
+
 ## 0.6.0 (2026-12-17)
 
 ### Added

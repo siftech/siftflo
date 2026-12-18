@@ -38,6 +38,7 @@ export default function Flow({
   reflowGap,
   collapseOnDoubleClick = true,
   statusStyle = "icon",
+  highlighted,
   className,
   style,
   setProps,
@@ -77,6 +78,7 @@ export default function Flow({
         reflowGap={reflowGap}
         collapseOnDoubleClick={collapseOnDoubleClick}
         statusStyle={statusStyle}
+        highlighted={highlighted}
         className={className}
         style={style}
         setProps={setProps}
@@ -350,6 +352,17 @@ Flow.propTypes = {
    * the default), "word", "both", or "none".
    */
   statusStyle: PropTypes.oneOf(["icon", "word", "both", "none"]),
+
+  /**
+   * Nodes an app points at from beside the canvas (a list entry hovered,
+   * say), by id: drawn with a ring and a glow in the theme's
+   * --sf-highlight, whole even when muted. Changing it redraws no node, so
+   * a page's own script can set it as the pointer moves
+   * (dash_clientside.set_props(id, {highlighted: [...]})). A node hidden in
+   * a collapsed container lights the container; ids the graph lacks are
+   * ignored. The canvas never sets it (a person's choice is selectedNodes).
+   */
+  highlighted: PropTypes.arrayOf(PropTypes.string),
 
   /** CSS classes on the frame, beside "siftflo". */
   className: PropTypes.string,

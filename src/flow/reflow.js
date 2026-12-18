@@ -11,7 +11,7 @@
 // (containers in flow order), so the order they were collapsed in never
 // matters, and collapsing then expanding returns exactly.
 
-import { GEOMETRY, glyphExtent } from "./geometry";
+import { GEOMETRY, glyphExtent, glyphScale } from "./geometry";
 import { stackLayers } from "./graph";
 
 const FALLBACK_GAP = 24;
@@ -30,13 +30,15 @@ export function nodeSize(node, level, ring) {
   const { card, container } = GEOMETRY;
   if (shown === "glyph") {
     if (node.shape === "glyph") {
+      const scale = glyphScale(spec, Boolean(node.image));
       const extent = glyphExtent(
         spec.family || "known",
         Boolean(node.image),
         Boolean(node.color),
         ring,
+        scale,
       );
-      const reach = stackLayers(node.stack) * GEOMETRY.glyph.stackStep;
+      const reach = stackLayers(node.stack) * GEOMETRY.glyph.stackStep * scale;
       return [(extent.x + reach) * 2, (extent.y + reach) * 2];
     }
     const extent = glyphExtent(spec.family || "doing", false, Boolean(node.color), ring);

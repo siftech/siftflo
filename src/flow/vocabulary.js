@@ -4,8 +4,40 @@
 // kind of port is one more entry in the app's dict, not a siftflo release.
 
 import PRESETS from "../../siftflo/presets.json";
+import GEOMETRY from "../../siftflo/geometry.json";
 
 export { PRESETS };
+
+// The fields whose values are one of a few names, by section: a value
+// outside them is reported once, for its kind, and drawn as if unset (a
+// small glyph at its family's size; an edge kind's labels by edgeLabels).
+// Python's check_graph reports the same (siftflo.graph.CHOICES).
+export const CHOICES = {
+  nodes: { size: Object.keys(GEOMETRY.glyph.sizes) },
+  edges: { labels: ["always", "hover", "off"] },
+};
+
+/** Report each kind's field whose value isn't one of its choices. */
+function checkChoices(vocabulary, problems) {
+  for (const [section, fields] of Object.entries(CHOICES)) {
+    for (const [kind, spec] of Object.entries(vocabulary[section])) {
+      for (const [field, choices] of Object.entries(fields)) {
+        const value = spec[field];
+        if (value === undefined || value === null || choices.includes(value)) {
+          continue;
+        }
+        problems.push({
+          problem: "unknown choice",
+          section,
+          kind,
+          field,
+          value,
+          detail: `${section} kind "${kind}": ${field} is one of ${choices.join(", ")}, not "${value}"; drawn as if unset`,
+        });
+      }
+    }
+  }
+}
 
 const SECTIONS = ["nodes", "ports", "edges", "callouts", "statuses", "marks"];
 
@@ -42,7 +74,9 @@ export function extend(preset, overrides) {
  */
 export function resolveVocabulary(presetName, overrides, problems) {
   if (presetName === undefined || presetName === null) {
-    return extend({}, overrides);
+    const vocabulary = extend({}, overrides);
+    checkChoices(vocabulary, problems);
+    return vocabulary;
   }
   let preset = PRESETS[presetName];
   if (!preset) {
@@ -53,7 +87,9 @@ export function resolveVocabulary(presetName, overrides, problems) {
     });
     preset = PRESETS.workflow;
   }
-  return extend(preset, overrides);
+  const vocabulary = extend(preset, overrides);
+  checkChoices(vocabulary, problems);
+  return vocabulary;
 }
 
 /**

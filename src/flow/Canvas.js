@@ -2,7 +2,7 @@
 // as CSS variables, levels of detail, callouts, and every event reported
 // as a Dash prop.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Background,
   Controls,
@@ -22,6 +22,7 @@ import { buildGraph, checkCallouts } from "./graph";
 import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES, sizeVariables } from "./geometry";
 import { DEFAULT_LABELS, LabelsContext } from "./labels";
 import { StatusStyleContext } from "./status";
+import { Highlight, litIds } from "./highlight";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
 import { reflowShifts } from "./reflow";
@@ -234,7 +235,12 @@ export default function Canvas(props) {
       vocabulary,
       problems,
     );
-    return { ...built, callouts, problems };
+    // Whether any edge kind shows its labels on hover (proposal 10), so
+    // hovering is tracked even when the canvas's own setting isn't "hover".
+    const hoverKinds = Object.values(vocabulary.edges).some(
+      (spec) => spec.labels === "hover",
+    );
+    return { ...built, callouts, problems, hoverKinds };
   }, [
     appGraph.nodes,
     appGraph.edges,
@@ -432,7 +438,7 @@ export default function Canvas(props) {
   // don't redraw as the pointer moves otherwise.
   const edgeLabels = LABEL_MODES.includes(props.edgeLabels) ? props.edgeLabels : "always";
   const portLabels = LABEL_MODES.includes(props.portLabels) ? props.portLabels : "always";
-  const hoverLabels = edgeLabels === "hover";
+  const hoverLabels = edgeLabels === "hover" || graph.hoverKinds;
   const [hovered, setHovered] = useState({ node: null, edge: null });
   const hover = useCallback(
     (change) => setHovered((before) => ({ ...before, ...change })),
@@ -495,6 +501,15 @@ export default function Canvas(props) {
     [report],
   );
 
+  // The frame's own mark, so its highlight rule reaches no other canvas on
+  // the page; the ids follow levels (a hidden node lights its container).
+  const frame = useId();
+  const highlightKey = JSON.stringify(props.highlighted || []);
+  const litNodes = useMemo(
+    () => litIds(JSON.parse(highlightKey), shownNodes),
+    [highlightKey, shownNodes],
+  );
+
   const frameStyle = {
     width: "100%",
     height: 480,
@@ -516,7 +531,13 @@ export default function Canvas(props) {
       <EdgeLitContext.Provider value={lit}>
         <PortClickContext.Provider value={onPortClick}>
           <LevelContext.Provider value={chooseLevel}>
-            <div id={props.id} className={frameClasses.join(" ")} style={frameStyle}>
+            <div
+              id={props.id}
+              className={frameClasses.join(" ")}
+              style={frameStyle}
+              data-sf-frame={frame}
+            >
+              <Highlight frame={frame} ids={litNodes} />
               <ReactFlow
                 nodes={nodes}
                 edges={edges}

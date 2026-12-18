@@ -5,7 +5,13 @@
 // loop on such edges). Duplicate ids, unknown kinds, a missing parent, and a
 // callout anchored to nothing are reported too.
 
-import { GEOMETRY, glyphExtent, STACK_LAYERS_MAX, STACK_STEP } from "./geometry";
+import {
+  GEOMETRY,
+  glyphExtent,
+  glyphScale,
+  STACK_LAYERS_MAX,
+  STACK_STEP,
+} from "./geometry";
 import { kindSpec } from "./vocabulary";
 
 // Every node has these two ports besides its rows: edges into and out of
@@ -124,16 +130,19 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       // The box is the glyph out to its ring (and its stack), centered on
       // the node's position, so a layout computed in Python places glyphs
       // by center.
+      const scale = glyphScale(spec, Boolean(node.image));
       const extent = glyphExtent(
         spec.family || "known",
         Boolean(node.image),
         Boolean(node.color),
         measures.ring,
+        scale,
       );
       const layers = stackLayers(node.stack);
       data.extent = extent;
       data.layers = layers;
-      const reach = layers * STACK_STEP;
+      data.scale = scale;
+      const reach = layers * STACK_STEP * scale;
       flowNode.position = {
         x: flowNode.position.x - extent.x - reach,
         y: flowNode.position.y - extent.y - reach,

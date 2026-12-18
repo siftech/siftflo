@@ -27,14 +27,16 @@ function GlyphNode({ id, data, selected }) {
   const icon = data.icon || spec.icon;
   const ring = color ? (Array.isArray(color) ? color[0] : color) : null;
   const layers = data.layers || 0;
-  const reach = layers * STACK_STEP;
+  // A small glyph (its kind's size) scales its shape, icon, and stack.
+  const scale = data.scale || 1;
+  const reach = layers * STACK_STEP * scale;
   const width = (extent.x + reach) * 2;
   const height = (extent.y + reach) * 2;
   const crop = data.picture || spec.picture || "square";
   const title =
     Number(data.stack) > 1 ? `${data.title || ""} (${data.stack})` : data.title;
   // The badge sits at the glyph's upper right, past a stack's border.
-  const corner = data.image ? 17 : 16;
+  const corner = (data.image ? 17 : 16) * scale;
   return (
     <div className="sf-glyph" style={{ width, height }}>
       {/* A stack reaches up and right: the left port stays at the glyph's own edge. */}
@@ -55,6 +57,7 @@ function GlyphNode({ id, data, selected }) {
           ring={layers ? null : ring}
           ringWeight={measures.ring}
           extent={{ x: extent.x + reach, y: extent.y + reach }}
+          scale={scale}
           layers={layers}
           stackRing={layers ? ring : null}
         />
@@ -86,13 +89,18 @@ export function IconShape({
   ring,
   ringWeight,
   extent,
+  scale = 1,
   layers = 0,
   stackRing = null,
 }) {
   const shape = SHAPES[family] || SHAPES.known;
   // The view box is centered on the shape's center (20, 14), so the
-  // shape's own coordinates place it.
-  const viewBox = `${20 - extent.x} ${14 - extent.y} ${extent.x * 2} ${extent.y * 2}`;
+  // shape's own coordinates place it; drawn into a box `scale` times its
+  // size, it scales the shape and icon (rings keep their width: their
+  // strokes don't scale).
+  const halfX = extent.x / scale;
+  const halfY = extent.y / scale;
+  const viewBox = `${20 - halfX} ${14 - halfY} ${halfX * 2} ${halfY * 2}`;
   const behind = [];
   for (let layer = layers; layer > 0; layer -= 1) {
     behind.push(
@@ -121,6 +129,7 @@ export function IconShape({
           fill="none"
           stroke={stackRing}
           strokeWidth={RING * ringWeight}
+          vectorEffect="non-scaling-stroke"
           strokeLinejoin="round"
         />
       ) : null}

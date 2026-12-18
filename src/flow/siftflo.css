@@ -27,6 +27,14 @@
     --sf-title-tint: 12%;
     /* How strongly a muted node or edge is drawn. */
     --sf-muted-opacity: 0.35;
+    /* Highlighting from outside the canvas (highlighted, round 12b): a
+       ring set off by a gap, lit from behind by a glow. */
+    --sf-highlight: #4c6fff;
+    --sf-highlight-ring: 2px;
+    --sf-highlight-gap: 4px;
+    --sf-highlight-glow:
+      0 0 0 4px color-mix(in srgb, var(--sf-highlight) 18%, transparent),
+      0 0 24px 8px color-mix(in srgb, var(--sf-highlight) 55%, transparent);
 
     position: relative;
     font-family: var(--sf-font);
@@ -49,6 +57,11 @@
     --sf-selection: #e4eeef;
     /* Dark cards need more tint to read at a glance (round 7). */
     --sf-title-tint: 26%;
+    /* A glow reads fainter on a dark ground: a lighter color, more of it. */
+    --sf-highlight: #8ea0ff;
+    --sf-highlight-glow:
+      0 0 0 4px color-mix(in srgb, var(--sf-highlight) 26%, transparent),
+      0 0 26px 9px color-mix(in srgb, var(--sf-highlight) 72%, transparent);
   }
 
   .siftflo .react-flow {
@@ -354,8 +367,10 @@
   /* Edge labels and port labels (a container's border ports): always,
      while hovered or selected (edgeLabels, portLabels "hover"), or not. A
      classes-only switch: the graph isn't redrawn. */
-  .siftflo.sf-edge-labels-off .sf-edge-label,
-  .siftflo.sf-edge-labels-hover .sf-edge-label:not(.sf-lit) {
+  .siftflo.sf-edge-labels-off .sf-edge-label:not(.sf-labels-always, .sf-labels-hover),
+  .siftflo.sf-edge-labels-hover .sf-edge-label:not(.sf-lit, .sf-labels-always),
+  .siftflo .sf-edge-label.sf-labels-off,
+  .siftflo .sf-edge-label.sf-labels-hover:not(.sf-lit) {
     visibility: hidden;
   }
 
