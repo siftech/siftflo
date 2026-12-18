@@ -14,7 +14,13 @@ import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import { GlyphLevel, IconShape, Label } from "./GlyphNode";
-import { GEOMETRY, glyphExtent } from "./geometry";
+import {
+  GEOMETRY,
+  glyphExtent,
+  nodeText,
+  titleRowHeight,
+} from "./geometry";
+import { Lines, TitleText, tooltipOf } from "./TextLines";
 import { CardStatus, GlyphStatus, MarkChips, Progress } from "./status";
 
 function CardNode({ id, data, selected }) {
@@ -47,6 +53,8 @@ function CardNode({ id, data, selected }) {
   }
   const full = level === "full";
   const struck = (data.markList || []).some((mark) => mark.strike);
+  // The title's, description's, and note's lines, as Python works them out.
+  const text = nodeText(data, spec, data.shape, level);
   return (
     <div
       className={classes.join(" ")}
@@ -61,21 +69,31 @@ function CardNode({ id, data, selected }) {
         visible={hovered || selected}
         onHover={setHovered}
       />
-      <div className="sf-card-title">
+      <div
+        className={text.title ? "sf-card-title sf-title-wrapped" : "sf-card-title"}
+        style={text.title ? { height: titleRowHeight(text) } : undefined}
+      >
         <Port node={id} port={NODE_IN} side="target" hidden />
         {/* Compact: every row's ports merge into the title row's sides. */}
         {full ? null : <MergedPorts id={id} data={data} container={container} />}
         <KindBadge family={spec.family} icon={data.icon || spec.icon} />
-        <span
-          className={struck ? "sf-card-title-text sf-struck" : "sf-card-title-text"}
+        <TitleText
           title={data.title}
-        >
-          {data.title}
-        </span>
+          lines={text.title}
+          struck={struck}
+          tooltip={tooltipOf(data, full)}
+        />
         <CardStatus status={data.status} spec={data.statusSpec} />
         <Progress progress={data.progress} spec={data.statusSpec} />
         <Port node={id} port={NODE_OUT} side="source" hidden />
       </div>
+      {text.description.length ? (
+        <Lines
+          className="sf-description"
+          lines={text.description}
+          title={text.cut.description ? data.description : undefined}
+        />
+      ) : null}
       {full
         ? inputs.map((row) => (
             <div className="sf-row" key={`in-${row.id}`}>
@@ -119,10 +137,12 @@ function CardNode({ id, data, selected }) {
             </div>
           ))
         : null}
-      {full && data.note ? (
-        <div className="sf-note" title={data.note}>
-          {data.note}
-        </div>
+      {text.note.length ? (
+        <Lines
+          className="sf-note"
+          lines={text.note}
+          title={text.cut.note ? data.note : undefined}
+        />
       ) : null}
       <Badge badge={data.badge} x={style.width - 4} y={4} />
       <MarkChips marks={data.markList} />
@@ -166,7 +186,11 @@ function CardAsGlyph({ id, data, selected }) {
   const extent = glyphExtent(family, false, Boolean(ring), measures.ring);
   return (
     <GlyphLevel id={id} data={data} selected={selected}>
-      <div className="sf-glyph" style={{ width: extent.x * 2, height: extent.y * 2 }}>
+      <div
+        className="sf-glyph"
+        style={{ width: extent.x * 2, height: extent.y * 2 }}
+        title={data.description || undefined}
+      >
         <Port node={id} port={NODE_IN} side="target" hidden />
         <MergedPorts id={id} data={data} container={data.shape === "container"} />
         <IconShape

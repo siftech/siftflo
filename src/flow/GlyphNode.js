@@ -38,7 +38,7 @@ function GlyphNode({ id, data, selected }) {
   // The badge sits at the glyph's upper right, past a stack's border.
   const corner = (data.image ? 17 : 16) * scale;
   return (
-    <div className="sf-glyph" style={{ width, height }}>
+    <div className="sf-glyph" style={{ width, height }} title={data.description || undefined}>
       {/* A stack reaches up and right: the left port stays at the glyph's own edge. */}
       <Port node={id} port={NODE_IN} side="target" hidden style={{ left: reach }} />
       {data.image ? (

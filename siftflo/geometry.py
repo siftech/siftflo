@@ -12,12 +12,13 @@ within a pixel.
 
 What's exact, and what's a most:
 
-- A card's width is its own (``width``), its kind's, or the default; its
-  title and rows are one line each, cut short with an ellipsis, so its
-  height is exact, but for a note.
-- A note wraps, as its font has it, up to its line clamp: a card with one
-  is given its note's most, so a layout made with these sizes never
-  overlaps (a short note leaves a little room below it).
+- A card's width is its own (``width``), its kind's, or the default. Its
+  rows are one line each, cut short with an ellipsis. Its title (up to its
+  ``titleLines``), description, and note wrap into lines worked out the
+  same way here and in the canvas (:mod:`siftflo.text`), which draws
+  exactly those lines, so a card's height is exact.
+- A container's header (its title row and description) is
+  :func:`header_height` tall; the app places its children below it.
 - A glyph's box reaches its ring (and a stack's layers); its label sits
   outside the box, its room given by :func:`label_box`.
 
@@ -33,6 +34,7 @@ from importlib import resources
 from typing import Any
 
 from siftflo.presets import Vocabulary
+from siftflo.text import wrap_text
 
 GEOMETRY: dict[str, Any] = json.loads(
     resources.files("siftflo").joinpath("geometry.json").read_text("utf-8"),
@@ -68,6 +70,123 @@ def shown_level(
     if chosen not in LEVELS:
         raise ValueError(f"a level is one of {', '.join(LEVELS)}; not {chosen!r}")
     return chosen
+
+
+def _width(node: Mapping[str, Any], spec: Mapping[str, Any], shown: str) -> float:
+    """A card's or container's width at the level it's shown."""
+    if node_shape_of(node, spec) == "container":
+        if shown == "full":
+            return (
+                node.get("width") or spec.get("width") or GEOMETRY["container"]["width"]
+            )
+        return GEOMETRY["container"]["collapsedWidth"]
+    return node.get("width") or spec.get("width") or GEOMETRY["card"]["width"]
+
+
+def node_shape_of(node: Mapping[str, Any], spec: Mapping[str, Any]) -> str:
+    """A node's shape given its kind's spec."""
+    return node.get("shape") or spec.get("shape") or "card"
+
+
+def _border(node: Mapping[str, Any], spec: Mapping[str, Any], shown: str) -> float:
+    """A card's border width, or an expanded container's (1 px, 2 colored)."""
+    if node_shape_of(node, spec) == "container" and shown == "full":
+        return 2 if node.get("color") else 1
+    return _card_border(node, spec)
+
+
+def node_text(
+    node: Mapping[str, Any],
+    vocabulary: Vocabulary,
+    *,
+    level: str | None = None,
+) -> dict[str, Any]:
+    """The lines a card's or container's text is drawn in at ``level``, as
+    the canvas draws them: ``title`` (its lines, or None when its kind
+    keeps one line, cut short by the browser), ``description`` and ``note``
+    (their lines; only in full, and a note only on cards), and ``cut``
+    (each one cut short, for its tooltip). Empty for a glyph."""
+    shown = shown_level(node, vocabulary, level)
+    if shown == "glyph":
+        return {"title": None, "description": [], "note": [], "cut": {}}
+    return _text_of(node, _spec(node, vocabulary), shown)
+
+
+def _text_of(
+    node: Mapping[str, Any], spec: Mapping[str, Any], shown: str
+) -> dict[str, Any]:
+    card = GEOMETRY["card"]
+    title_row = card["titleRow"]
+    inner = _width(node, spec, shown) - 2 * _border(node, spec, shown)
+    text_width = inner - 2 * card["textInset"]
+    cut: dict[str, bool] = {}
+    title = None
+    title_lines = node.get("titleLines") or spec.get("titleLines") or 1
+    if title_lines > 1:
+        title_width = (
+            inner
+            - title_row["padLeft"]
+            - title_row["badge"]
+            - title_row["gap"]
+            - title_row["padRight"]
+        )
+        # The status's slot is kept whether or not it's shown, so a card's
+        # height never depends on statusStyle.
+        if node.get("status") is not None:
+            title_width -= title_row["gap"] + title_row["status"]
+        title, cut["title"] = wrap_text(
+            node.get("title"),
+            title_width,
+            size=title_row["size"],
+            weight="semibold",
+            max_lines=title_lines,
+        )
+    description: list[str] = []
+    note: list[str] = []
+    if shown == "full":
+        spec_description = card["description"]
+        description, cut["description"] = wrap_text(
+            node.get("description"),
+            text_width,
+            size=spec_description["size"],
+            max_lines=spec_description["lines"],
+        )
+        if node_shape_of(node, spec) != "container":
+            note, cut["note"] = wrap_text(
+                node.get("note"),
+                text_width,
+                size=card["noteSize"],
+                max_lines=card["noteLines"],
+            )
+    return {"title": title, "description": description, "note": note, "cut": cut}
+
+
+def _title_row(text: Mapping[str, Any]) -> float:
+    """The title row's height: one line's, and a line more for each more."""
+    card = GEOMETRY["card"]
+    lines = max(1, len(text["title"] or []))
+    return card["title"] + (lines - 1) * card["titleRow"]["line"]
+
+
+def _description_block(text: Mapping[str, Any]) -> float:
+    spec = GEOMETRY["card"]["description"]
+    if not text["description"]:
+        return 0
+    return len(text["description"]) * spec["line"] + spec["below"]
+
+
+def header_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
+    """An expanded container's header, in px from its top: its border,
+    title row, and description, at the container's width. Its children go
+    below it (their positions are relative to the container)."""
+    spec = _spec(node, vocabulary)
+    text = _text_of(node, spec, "full")
+    return (
+        _border(node, spec, "full")
+        + _title_row(text)
+        + GEOMETRY["card"]["titleGap"]
+        + _description_block(text)
+    )
 
 
 def stack_layers(count: Any) -> int:
@@ -167,22 +286,20 @@ def node_size(
             node.get("width") or spec.get("width") or container["width"],
             node.get("height") or container["height"],
         )
-    width = (
-        GEOMETRY["container"]["collapsedWidth"]
-        if shape == "container"
-        else node.get("width") or spec.get("width") or card["width"]
-    )
+    width = _width(node, spec, shown)
     border = _card_border(node, spec)
+    text = _text_of(node, spec, shown)
     if shown == "compact":
-        return width, card["title"] + 2 * border
+        return width, _title_row(text) + 2 * border
     inputs = len(node.get("inputs") or [])
     outputs = len(node.get("outputs") or [])
-    height = 2 * border + card["title"] + card["titleGap"]
+    height = 2 * border + _title_row(text) + card["titleGap"]
+    height += _description_block(text)
     height += (inputs + outputs) * card["row"]
     if inputs and outputs:
         height += card["dividerAbove"] + card["dividerLine"] + card["dividerBelow"]
-    if node.get("note") and shape != "container":
-        height += card["notePad"] + card["noteLines"] * card["noteLine"]
+    if text["note"]:
+        height += card["notePad"] + len(text["note"]) * card["noteLine"]
     height += card["bottom"]
     return width, height
 

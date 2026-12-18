@@ -11,7 +11,16 @@
 // (containers in flow order), so the order they were collapsed in never
 // matters, and collapsing then expanding returns exactly.
 
-import { GEOMETRY, glyphExtent, glyphScale } from "./geometry";
+import {
+  cardBorder,
+  descriptionHeight,
+  GEOMETRY,
+  glyphExtent,
+  glyphScale,
+  nodeText,
+  nodeWidth,
+  titleRowHeight,
+} from "./geometry";
 import { stackLayers } from "./graph";
 
 const FALLBACK_GAP = 24;
@@ -47,27 +56,22 @@ export function nodeSize(node, level, ring) {
   if (node.shape === "container" && shown === "full") {
     return [node.width || spec.width || container.width, node.height || container.height];
   }
-  const width =
-    node.shape === "container"
-      ? container.collapsedWidth
-      : node.width || spec.width || card.width;
-  let border = card.border.solid;
-  if (node.color) {
-    border = card.border.colored;
-  } else if ((node.border || spec.border) === "dashed") {
-    border = card.border.dashed;
-  }
+  const width = nodeWidth(node, spec, node.shape, shown);
+  const border = cardBorder(node, spec);
+  const text = nodeText(node, spec, node.shape, shown);
   if (shown === "compact") {
-    return [width, card.title + 2 * border];
+    return [width, titleRowHeight(text) + 2 * border];
   }
   const inputs = (node.inputs || []).length;
   const outputs = (node.outputs || []).length;
-  let height = 2 * border + card.title + card.titleGap + (inputs + outputs) * card.row;
+  let height = 2 * border + titleRowHeight(text) + card.titleGap;
+  height += descriptionHeight(text);
+  height += (inputs + outputs) * card.row;
   if (inputs && outputs) {
     height += card.dividerAbove + card.dividerLine + card.dividerBelow;
   }
-  if (node.note && node.shape !== "container") {
-    height += card.notePad + card.noteLines * card.noteLine;
+  if (text.note.length) {
+    height += card.notePad + text.note.length * card.noteLine;
   }
   return [width, height + card.bottom];
 }

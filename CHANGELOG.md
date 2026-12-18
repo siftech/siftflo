@@ -8,6 +8,35 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.8.0 (2026-12-17)
+
+### Added
+
+- `titleLines` on a node or its kind: its title wraps to that many lines
+  (one by default, cut short as before).
+- `description` on cards and containers (beneath the title, up to three
+  lines, muted; the tooltip at compact, and a glyph's tooltip); the
+  builders take `description=` and `title_lines=`.
+- `graph.header_height(id)`: an expanded container's header (its title
+  row and description at its width), so the app places its children below
+  it; its border ports start below it too.
+- `graph.node_text(id)` and `siftflo.text` (`wrap_text`, `text_width`):
+  the lines a node's text is drawn in. Python and the canvas wrap with one
+  table of character widths (`text.json`: the widest of Inter and Arial,
+  with a 5% margin for the system fonts of the theme's stack), the same
+  rule, and the same arithmetic, and the canvas draws exactly those lines,
+  so sizes stay exact.
+- The title row's and description's measures in `geometry.json`
+  (`card.titleRow`, `card.description`, `card.textInset`, `card.noteSize`),
+  read by the CSS as variables.
+
+### Changed
+
+- **Breaking:** a note takes the lines it wraps to (up to three), not
+  always three, so a card with a short note is shorter than in 0.7.0
+  (`node_size` says by how much). Lay out again with `node_size` if you
+  cached heights.
+
 ## 0.7.0 (2026-12-17)
 
 ### Added

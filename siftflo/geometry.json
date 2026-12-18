@@ -15,7 +15,19 @@
     "notePad": 2,
     "noteLine": 13,
     "noteLines": 3,
+    "noteSize": 10,
     "bottom": 6,
+    "textInset": 10,
+    "titleRow": {
+      "padLeft": 6,
+      "padRight": 10,
+      "gap": 6,
+      "badge": 30,
+      "status": 14,
+      "size": 12.5,
+      "line": 16
+    },
+    "description": {"size": 11, "line": 14, "lines": 3, "below": 4},
     "border": {
       "solid": 1,
       "dashed": 1.5,

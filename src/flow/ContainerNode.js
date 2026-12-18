@@ -12,9 +12,12 @@ import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import CardNode from "./CardNode";
 import { CardStatus, MarkChips, Progress } from "./status";
+import { descriptionHeight, GEOMETRY, nodeText, titleRowHeight } from "./geometry";
+import { Lines, TitleText, tooltipOf } from "./TextLines";
 
-// Where the first border port sits below the top, and the step between them.
-const FIRST_PORT = 52;
+// Where the first border port sits below the header (its title row, and
+// description), and the step between them.
+const BELOW_HEADER = 14;
 const PORT_STEP = 24;
 
 function ContainerNode(props) {
@@ -33,7 +36,11 @@ function ContainerNode(props) {
   if (color) {
     classes.push("sf-colored");
   }
-  const at = (index) => ({ top: FIRST_PORT + index * PORT_STEP });
+  // The header's lines at the container's width (Python's header_height).
+  const text = nodeText(data, spec, "container", "full");
+  const header =
+    titleRowHeight(text) + GEOMETRY.card.titleGap + descriptionHeight(text);
+  const at = (index) => ({ top: header + BELOW_HEADER + index * PORT_STEP });
   return (
     <div
       className={classes.join(" ")}
@@ -48,23 +55,33 @@ function ContainerNode(props) {
         visible={hovered || selected}
         onHover={setHovered}
       />
-      <div className="sf-card-title sf-container-title">
+      <div
+        className={
+          text.title
+            ? "sf-card-title sf-container-title sf-title-wrapped"
+            : "sf-card-title sf-container-title"
+        }
+        style={text.title ? { height: titleRowHeight(text) } : undefined}
+      >
         <Port node={id} port={NODE_IN} side="target" hidden />
         <KindBadge family={spec.family} icon={data.icon || spec.icon} />
-        <span
-          className={
-            (data.markList || []).some((mark) => mark.strike)
-              ? "sf-card-title-text sf-struck"
-              : "sf-card-title-text"
-          }
+        <TitleText
           title={data.title}
-        >
-          {data.title}
-        </span>
+          lines={text.title}
+          struck={(data.markList || []).some((mark) => mark.strike)}
+          tooltip={tooltipOf(data, true)}
+        />
         <CardStatus status={data.status} spec={data.statusSpec} />
         <Progress progress={data.progress} spec={data.statusSpec} />
         <Port node={id} port={NODE_OUT} side="source" hidden />
       </div>
+      {text.description.length ? (
+        <Lines
+          className="sf-description"
+          lines={text.description}
+          title={text.cut.description ? data.description : undefined}
+        />
+      ) : null}
       {(data.inputs || []).map((row, index) => (
         <div key={`in-${row.id}`}>
           <Port

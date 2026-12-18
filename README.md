@@ -165,15 +165,39 @@ siftflo places nothing: positions are the app's. To place nodes without
 overlap before the browser draws them, `graph.node_size(id)` gives a node's
 width and height as drawn (at its level, or `level=`), and
 `graph.label_box(id)` the room a glyph's label takes outside it, from its
-center. A card's height is exact but for a note, which wraps up to three
-lines: a card with one is given its note's most. Mark chips sit above a
-node, outside its size; reflow counts them as part of its room. The measures live in
-`geometry.json`, which the canvas reads too, and a browser test holds the
-two to within a pixel.
+center. Mark chips sit above a node, outside its size; reflow counts them
+as part of its room. The measures live in `geometry.json`, which the canvas
+reads too, and a browser test holds the two to within a pixel.
 
 ```python
 width, height = graph.node_size("claim")  # a card: from its top-left corner
 room = graph.label_box("rate")  # a glyph's label: {x, y, width, height}
+top = graph.header_height("group")  # a container's children go below this
+```
+
+## Text that wraps
+
+A title is one line, cut short with "…", unless its node or kind says
+`titleLines` (a statement, say: `titleLines: 4`). A `description`, beneath
+the title, says what a card or container is for, in up to three lines; a
+`note` follows the rows, in up to three. A compact card shows its title
+alone (the description in its tooltip); a glyph's description is its
+tooltip.
+
+How text wraps depends on the font, which Python can't see, so neither side
+asks it: both wrap with one table of character widths (`text.json`, the
+widest of the theme's fonts, with a margin), the same rule (words while they
+fit; a word too wide broken where it must be; "…" past the last line), and
+the same arithmetic, and the canvas draws exactly those lines. So
+`node_size` is exact, `graph.node_text(id)` gives the lines themselves, and
+nothing moves when the page's font loads. The table leans wide, so a line
+may end a little short of the card's edge, never past it.
+
+```python
+graph.add_card("claim", kind="claim", title=statement, title_lines=4,
+               description="From three sources that disagree.")
+graph.add_container("checks", kind="group", title="Check sources",
+                    description="Weighs independent reports against the official account.")
 ```
 
 ## Collapsing, and reflow

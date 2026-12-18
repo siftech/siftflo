@@ -105,10 +105,10 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--sf-title-row-gap);
     height: var(--sf-title-height);
     box-sizing: border-box;
-    padding: 0 10px 0 6px;
+    padding: 0 var(--sf-title-pad-right) 0 var(--sf-title-pad-left);
     border-bottom: 1px solid var(--sf-line);
     border-radius: 9px 9px 0 0;
     margin-bottom: var(--sf-title-gap);
@@ -130,10 +130,49 @@
     flex: 1;
     min-width: 0;
     font-weight: 600;
-    font-size: 12.5px;
+    font-size: var(--sf-title-size);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* A title in lines (titleLines): the lines worked out with Python's,
+     each its own block, the badge and status at the first line's height. */
+  .siftflo .sf-title-wrapped {
+    align-items: flex-start;
+  }
+
+  .siftflo .sf-title-lines {
+    display: flex;
+    flex-direction: column;
+    line-height: var(--sf-title-line);
+    margin-top: calc((var(--sf-title-height) - var(--sf-title-line)) / 2);
+  }
+
+  .siftflo .sf-title-wrapped > .sf-badge {
+    margin-top: calc((var(--sf-title-height) - 21px) / 2);
+  }
+
+  .siftflo .sf-title-wrapped > .sf-status {
+    margin-top: calc((var(--sf-title-height) - 14px) / 2);
+  }
+
+  /* Lines worked out in advance: never wrapped again by the browser, cut
+     with an ellipsis only if the real font runs wider than the table. */
+  .siftflo .sf-line {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* What a node is for, beneath its title (description). */
+  .siftflo .sf-description {
+    padding: 0 var(--sf-text-inset);
+    margin-bottom: var(--sf-description-below);
+    font-size: var(--sf-description-size);
+    line-height: var(--sf-description-line);
+    color: var(--sf-muted);
   }
 
   /* A row spans the card, so its port sits on the card's edge. */
@@ -187,12 +226,8 @@
   /* A note: clamped to its lines (its whole text on hover), so a card's
      height has a most it can be, which Python can work out. */
   .siftflo .sf-note {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: var(--sf-note-lines);
-    overflow: hidden;
-    padding: var(--sf-note-pad) 10px 0;
-    font-size: 10px;
+    padding: var(--sf-note-pad) var(--sf-text-inset) 0;
+    font-size: var(--sf-note-size);
     line-height: var(--sf-note-line);
     color: var(--sf-muted);
   }

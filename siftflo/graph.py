@@ -213,6 +213,8 @@ class FlowGraph:
         inputs: Iterable[Mapping[str, Any]] = (),
         outputs: Iterable[Mapping[str, Any]] = (),
         note: str | None = None,
+        description: str | None = None,
+        title_lines: int | None = None,
         color: str | None = None,
         badge: Mapping[str, Any] | None = None,
         level: str | None = None,
@@ -232,13 +234,17 @@ class FlowGraph:
         draws it faint; `class_name` is added to its element. `status` names
         one of the vocabulary's statuses, shown at its title row's right;
         `progress` (0 to 1) a line along its title row's foot; `marks` names
-        the vocabulary's marks, shown as chips above it. `extra` passes
+        the vocabulary's marks, shown as chips above it. `description` (what
+        it's for) sits beneath its title, `note` after its rows; its title
+        wraps to `title_lines` (else its kind's, else one). `extra` passes
         fields the canvas takes under its own names.
         """
         fields = {
             "inputs": [dict(item) for item in inputs] or None,
             "outputs": [dict(item) for item in outputs] or None,
             "note": note,
+            "description": description,
+            "titleLines": title_lines,
             "badge": dict(badge) if badge else None,
             "level": level,
             "width": width,
@@ -271,14 +277,16 @@ class FlowGraph:
         class_name: str | None = None,
         status: str | None = None,
         marks: Iterable[str] = (),
+        description: str | None = None,
         **extra: Any,
     ) -> str:
         """Add a glyph: a small mark, or a picture (`image`), its title and
         `value` beside it ("below" or "right", `label_position`). `at` is its
         center. `stack` draws a few alike as layers. A `status` shows at its
-        lower left; `marks` as chips above it.
+        lower left; `marks` as chips above it; `description` is its tooltip.
         """
         fields = {
+            "description": description,
             "value": value,
             "image": image,
             "labelPosition": label_position,
@@ -314,14 +322,19 @@ class FlowGraph:
         status: str | None = None,
         progress: float | None = None,
         marks: Iterable[str] = (),
+        description: str | None = None,
+        title_lines: int | None = None,
         **extra: Any,
     ) -> str:
         """Add a container: nodes naming it as their `parent` sit inside
-        it, at positions relative to its top-left corner (`at`). Its inputs
-        and outputs are ports on its border, facing both ways. Muted, it
-        mutes what's inside it too.
+        it, at positions relative to its top-left corner (`at`), below its
+        header (:meth:`header_height`: its title row and its `description`,
+        wrapped at its width). Its inputs and outputs are ports on its
+        border, facing both ways. Muted, it mutes what's inside it too.
         """
         fields = {
+            "description": description,
+            "titleLines": title_lines,
             "width": width,
             "height": height,
             "inputs": [dict(item) for item in inputs] or None,
@@ -490,6 +503,17 @@ class FlowGraph:
         return geometry.node_size(
             self.node(id), self.vocabulary, level=level, ring=ring
         )
+
+    def header_height(self, id: str) -> float:
+        """An expanded container's header, in px from its top (its title
+        row and description, wrapped at its width): place its children
+        below it. See :func:`siftflo.geometry.header_height`."""
+        return geometry.header_height(self.node(id), self.vocabulary)
+
+    def node_text(self, id: str, *, level: str | None = None) -> dict[str, Any]:
+        """The lines the node's title, description, and note are drawn in:
+        see :func:`siftflo.geometry.node_text`."""
+        return geometry.node_text(self.node(id), self.vocabulary, level=level)
 
     def label_box(
         self,

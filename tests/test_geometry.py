@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CARD = GEOMETRY["card"]
 TITLE_ROW = CARD["title"] + CARD["titleGap"]  # the title row and the gap below it
 DIVIDER = CARD["dividerAbove"] + CARD["dividerLine"] + CARD["dividerBelow"]
-NOTE = CARD["notePad"] + CARD["noteLines"] * CARD["noteLine"]
+# A one-line note: notes take the lines they wrap to (0.8.0), not their most.
+NOTE_LINE = CARD["notePad"] + CARD["noteLine"]
 
 
 def test_a_card_is_its_title_rows_divider_note_and_borders():
@@ -26,7 +27,7 @@ def test_a_card_is_its_title_rows_divider_note_and_borders():
         kind="claim",
         inputs=[row("a"), row("b")],
         outputs=[row("c")],
-        note="Its most: three lines.",
+        note="One line.",
         color="#43a062",
     )
     graph.add_card("outputs", kind="activity", outputs=[row("x")], border="dashed")
@@ -37,7 +38,12 @@ def test_a_card_is_its_title_rows_divider_note_and_borders():
     assert graph.node_size("plain") == (220, 2 * solid + TITLE_ROW + CARD["bottom"])
     assert graph.node_size("full") == (
         220,
-        2 * colored + TITLE_ROW + 3 * CARD["row"] + DIVIDER + NOTE + CARD["bottom"],
+        2 * colored
+        + TITLE_ROW
+        + 3 * CARD["row"]
+        + DIVIDER
+        + NOTE_LINE
+        + CARD["bottom"],
     )
     # No divider without both inputs and outputs.
     assert graph.node_size("outputs")[1] == (

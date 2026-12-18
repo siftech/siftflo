@@ -7,6 +7,7 @@
 // worked out in Python is the size drawn.
 
 import GEOMETRY from "../../siftflo/geometry.json";
+import { wrapText } from "./text";
 
 export { GEOMETRY };
 
@@ -74,6 +75,99 @@ export function glyphScale(spec, picture = false) {
   return picture ? 1 : GLYPH_SIZES[spec && spec.size] ?? 1;
 }
 
+// ------------------------------------------------------------ node text
+
+/** A card's border width (siftflo.geometry._card_border). */
+export function cardBorder(node, spec) {
+  const { border } = GEOMETRY.card;
+  if (node.color) {
+    return border.colored;
+  }
+  return (node.border || spec.border) === "dashed" ? border.dashed : border.solid;
+}
+
+/** A card's or container's width at the level it's shown. */
+export function nodeWidth(node, spec, shape, shown) {
+  if (shape === "container") {
+    return shown === "full"
+      ? node.width || spec.width || GEOMETRY.container.width
+      : GEOMETRY.container.collapsedWidth;
+  }
+  return node.width || spec.width || GEOMETRY.card.width;
+}
+
+function borderAt(node, spec, shape, shown) {
+  if (shape === "container" && shown === "full") {
+    return node.color ? 2 : 1;
+  }
+  return cardBorder(node, spec);
+}
+
+/**
+ * The lines a card's or container's text is drawn in at `shown` (Python's
+ * siftflo.geometry.node_text, line for line): `title` (its lines, or null
+ * when its kind keeps one line), `description` and `note` (only in full; a
+ * note only on cards), and `cut` (each one cut short, for its tooltip).
+ */
+export function nodeText(node, spec, shape, shown) {
+  const { card } = GEOMETRY;
+  const titleRow = card.titleRow;
+  const inner = nodeWidth(node, spec, shape, shown) - 2 * borderAt(node, spec, shape, shown);
+  const textWidth = inner - 2 * card.textInset;
+  const cut = {};
+  let title = null;
+  const titleLines = node.titleLines || spec.titleLines || 1;
+  if (titleLines > 1) {
+    let titleWidth =
+      inner - titleRow.padLeft - titleRow.badge - titleRow.gap - titleRow.padRight;
+    // The status's slot is kept whether or not it's shown, so a card's
+    // height never depends on statusStyle.
+    if (node.status !== undefined && node.status !== null) {
+      titleWidth -= titleRow.gap + titleRow.status;
+    }
+    const wrapped = wrapText(node.title, titleWidth, {
+      size: titleRow.size,
+      weight: "semibold",
+      maxLines: titleLines,
+    });
+    title = wrapped.lines;
+    cut.title = wrapped.cut;
+  }
+  let description = [];
+  let note = [];
+  if (shown === "full") {
+    const wrapped = wrapText(node.description, textWidth, {
+      size: card.description.size,
+      maxLines: card.description.lines,
+    });
+    description = wrapped.lines;
+    cut.description = wrapped.cut;
+    if (shape !== "container") {
+      const noted = wrapText(node.note, textWidth, {
+        size: card.noteSize,
+        maxLines: card.noteLines,
+      });
+      note = noted.lines;
+      cut.note = noted.cut;
+    }
+  }
+  return { title, description, note, cut };
+}
+
+/** The title row's height: one line's, and a line more for each more. */
+export function titleRowHeight(text) {
+  const lines = Math.max(1, (text.title || []).length);
+  return GEOMETRY.card.title + (lines - 1) * GEOMETRY.card.titleRow.line;
+}
+
+/** A description's block: its lines and the gap below, or nothing. */
+export function descriptionHeight(text) {
+  const { description } = GEOMETRY.card;
+  return text.description.length
+    ? text.description.length * description.line + description.below
+    : 0;
+}
+
 /**
  * The measures that size cards, labels, and containers, as CSS variables
  * on the frame: siftflo.css reads them, never numbers of its own.
@@ -91,6 +185,16 @@ export function sizeVariables() {
     "--sf-note-pad": `${card.notePad}px`,
     "--sf-note-line": `${card.noteLine}px`,
     "--sf-note-lines": String(card.noteLines),
+    "--sf-note-size": `${card.noteSize}px`,
+    "--sf-text-inset": `${card.textInset}px`,
+    "--sf-title-pad-left": `${card.titleRow.padLeft}px`,
+    "--sf-title-pad-right": `${card.titleRow.padRight}px`,
+    "--sf-title-row-gap": `${card.titleRow.gap}px`,
+    "--sf-title-size": `${card.titleRow.size}px`,
+    "--sf-title-line": `${card.titleRow.line}px`,
+    "--sf-description-size": `${card.description.size}px`,
+    "--sf-description-line": `${card.description.line}px`,
+    "--sf-description-below": `${card.description.below}px`,
     "--sf-card-bottom": `${card.bottom}px`,
     "--sf-border-solid": `${card.border.solid}px`,
     "--sf-border-dashed": `${card.border.dashed}px`,
