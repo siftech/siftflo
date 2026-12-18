@@ -89,6 +89,36 @@ def badge(
     return _present({"text": text, "color": color, "title": title})
 
 
+def attention(
+    ids: Iterable[str],
+    *,
+    color: str | None = None,
+    label: str | None = None,
+    initials: str | None = None,
+    icon: str | Mapping[str, str] | None = None,
+    face: bool | None = None,
+) -> dict[str, Any]:
+    """Someone's attention on nodes, for the canvas's `highlighted` (a list
+    of these, most recent first): a ring and glow in `color` on each node,
+    and a face above it saying who (`initials`, else the `label`'s first
+    letter, or an `icon`), unless `face=False` (a person's own pointing,
+    say). A node several look at shows the latest's ring and every face.
+
+    >>> attention(["claim"], color="#2f8f8f", label="Assistant", icon="work")
+    {'ids': ['claim'], 'color': '#2f8f8f', 'label': 'Assistant', 'icon': 'work'}
+    """
+    return _present(
+        {
+            "ids": [str(node) for node in ids],
+            "color": color,
+            "label": label,
+            "initials": initials,
+            "icon": icon,
+            "face": face,
+        },
+    )
+
+
 def _present(fields: Mapping[str, Any]) -> dict[str, Any]:
     """The fields that were given (None means not given)."""
     return {name: value for name, value in fields.items() if value is not None}

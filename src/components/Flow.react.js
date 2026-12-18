@@ -354,15 +354,38 @@ Flow.propTypes = {
   statusStyle: PropTypes.oneOf(["icon", "word", "both", "none"]),
 
   /**
-   * Nodes an app points at from beside the canvas (a list entry hovered,
-   * say), by id: drawn with a ring and a glow in the theme's
-   * --sf-highlight, whole even when muted. Changing it redraws no node, so
-   * a page's own script can set it as the pointer moves
-   * (dash_clientside.set_props(id, {highlighted: [...]})). A node hidden in
-   * a collapsed container lights the container; ids the graph lacks are
-   * ignored. The canvas never sets it (a person's choice is selectedNodes).
+   * Whose attention is on which nodes, from outside the canvas: node ids
+   * (the theme's --sf-highlight, no face: a list entry hovered, say), or
+   * groups, most recent first: {ids, color, label, initials, icon, face}
+   * (an assistant talking about nodes, a teammate looking at them). Each
+   * node shows the ring and glow of the latest group naming it, and
+   * everyone looking at it as faces above its upper left (a group with a
+   * label, initials, or an icon shows one unless face is false). Whole even
+   * when muted. Changing it redraws no node, so a page's own script can set
+   * it as the pointer moves (dash_clientside.set_props(id, {highlighted:
+   * [...]})). A node hidden in a collapsed container lights the container;
+   * ids the graph lacks are ignored. The canvas never sets it (a person's
+   * choice is selectedNodes).
    */
-  highlighted: PropTypes.arrayOf(PropTypes.string),
+  highlighted: PropTypes.arrayOf(
+    PropTypes.oneOfType([
+      PropTypes.string,
+      PropTypes.shape({
+        /** The nodes this group is looking at. */
+        ids: PropTypes.arrayOf(PropTypes.string),
+        /** Its ring's and face's color (any CSS color); the theme's if none. */
+        color: PropTypes.string,
+        /** Who: the face's tooltip and spoken label. */
+        label: PropTypes.string,
+        /** The face's text (else the label's first letter). */
+        initials: PropTypes.string,
+        /** The face's icon instead of initials: a built-in name or {path}. */
+        icon: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+        /** False: the ring alone (the person's own attention, say). */
+        face: PropTypes.bool,
+      }),
+    ]),
+  ),
 
   /** CSS classes on the frame, beside "siftflo". */
   className: PropTypes.string,

@@ -8,6 +8,26 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.10.0 (2026-12-17)
+
+### Added
+
+- Whose attention is on which nodes (round 13): `highlighted` also takes
+  groups, most recent first, `{ids, color, label, initials, icon, face}`
+  (`siftflo.attention()` builds one). Each node shows the ring and glow of
+  the latest group naming it, in that group's color, and everyone looking
+  at it as faces above its upper left (initials, else the label's first
+  letter, or an icon; the latest on top). A group with `face: false` (a
+  person's own pointing) is its ring alone. A plain list of ids works as
+  in 0.7.0. Rings stay style rules (no node redrawn); faces are a layer
+  over the canvas that follows the nodes.
+- The glow's parts as variables (`--sf-highlight-band`,
+  `--sf-highlight-strength`, `--sf-highlight-blur`,
+  `--sf-highlight-spread`); `--sf-highlight-glow` is now worked out on
+  each node from its own `--sf-highlight`, so a group's color glows as the
+  theme's does. An app that set `--sf-highlight-glow` on the frame sets it
+  on `.react-flow__node` instead.
+
 ## 0.9.0 (2026-12-17)
 
 ### Added

@@ -32,9 +32,13 @@
     --sf-highlight: #4c6fff;
     --sf-highlight-ring: 2px;
     --sf-highlight-gap: 4px;
-    --sf-highlight-glow:
-      0 0 0 4px color-mix(in srgb, var(--sf-highlight) 18%, transparent),
-      0 0 24px 8px color-mix(in srgb, var(--sf-highlight) 55%, transparent);
+    /* The glow's band and halo: how much of the highlight's color, and how
+       far it reaches (the glow itself is worked out on each node, below,
+       so a group's own color glows as the theme's does). */
+    --sf-highlight-band: 18%;
+    --sf-highlight-strength: 55%;
+    --sf-highlight-blur: 24px;
+    --sf-highlight-spread: 8px;
 
     position: relative;
     font-family: var(--sf-font);
@@ -59,9 +63,57 @@
     --sf-title-tint: 26%;
     /* A glow reads fainter on a dark ground: a lighter color, more of it. */
     --sf-highlight: #8ea0ff;
+    --sf-highlight-band: 26%;
+    --sf-highlight-strength: 72%;
+    --sf-highlight-blur: 26px;
+    --sf-highlight-spread: 9px;
+  }
+
+  /* The highlight's glow, from whichever color lights the node: the
+     theme's, or its attention group's (highlighted, round 13). */
+  .siftflo,
+  .siftflo .react-flow__node {
     --sf-highlight-glow:
-      0 0 0 4px color-mix(in srgb, var(--sf-highlight) 26%, transparent),
-      0 0 26px 9px color-mix(in srgb, var(--sf-highlight) 72%, transparent);
+      0 0 0 4px color-mix(in srgb, var(--sf-highlight) var(--sf-highlight-band), transparent),
+      0 0 var(--sf-highlight-blur) var(--sf-highlight-spread)
+        color-mix(in srgb, var(--sf-highlight) var(--sf-highlight-strength), transparent);
+  }
+
+  /* Who is looking (round 13, "C"): faces above a node's upper left, past
+     its ring, and past the corner where a hidden callout's mark sits. */
+  .siftflo .sf-attention {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+
+  .siftflo .sf-faces {
+    position: absolute;
+    display: flex;
+    transform: translate(14px, calc(-100% - 9px));
+    pointer-events: auto;
+  }
+
+  .siftflo .sf-face {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--sf-face);
+    /* The card's color: white on a light page, dark on a dark one, where
+       faces are drawn lighter. */
+    color: var(--sf-card);
+    font: 700 9px/18px var(--sf-font);
+    box-shadow: 0 0 0 1.5px var(--sf-ground);
+  }
+
+  .siftflo .sf-face + .sf-face {
+    margin-left: -3px;
   }
 
   .siftflo .react-flow {

@@ -22,7 +22,7 @@ import { buildGraph, checkCallouts } from "./graph";
 import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES, sizeVariables } from "./geometry";
 import { DEFAULT_LABELS, LabelsContext } from "./labels";
 import { StatusStyleContext } from "./status";
-import { Highlight, litIds } from "./highlight";
+import { AttentionFaces, Highlight, attentionOf } from "./highlight";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
 import { reflowShifts } from "./reflow";
@@ -505,8 +505,9 @@ export default function Canvas(props) {
   // the page; the ids follow levels (a hidden node lights its container).
   const frame = useId();
   const highlightKey = JSON.stringify(props.highlighted || []);
-  const litNodes = useMemo(
-    () => litIds(JSON.parse(highlightKey), shownNodes),
+  // Whose attention is where: each lit node's ring, and its faces.
+  const attention = useMemo(
+    () => attentionOf(JSON.parse(highlightKey), shownNodes),
     [highlightKey, shownNodes],
   );
 
@@ -537,7 +538,7 @@ export default function Canvas(props) {
               style={frameStyle}
               data-sf-frame={frame}
             >
-              <Highlight frame={frame} ids={litNodes} />
+              <Highlight frame={frame} rings={attention.rings} />
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -569,6 +570,7 @@ export default function Canvas(props) {
                 ) : null}
                 {props.controls ? <Controls showInteractive={false} /> : null}
                 {props.minimap ? <MiniMap pannable zoomable /> : null}
+                {attention.faces.size ? <AttentionFaces faces={attention.faces} /> : null}
                 {graph.callouts.length ? (
                   <CalloutLayer
                     callouts={graph.callouts}

@@ -268,6 +268,26 @@ dash_clientside.set_props("flow", {highlighted: ["search", "rank"]});
 Ids the graph lacks are ignored. The canvas never sets `highlighted` itself:
 a person's own choice is `selectedNodes`.
 
+### Whose attention
+
+When several are pointing (a person, an assistant talking about nodes,
+teammates looking at them), `highlighted` takes groups, most recent first.
+Each node shows the ring and glow of the latest group naming it, and
+everyone looking at it as small faces above its upper left: a group's
+`initials`, else its `label`'s first letter, or an `icon`. A person's own
+pointing can be the ring alone (`face=False`). Colors are any CSS colors,
+the theme's `--sf-highlight` when none is given.
+
+```python
+from siftflo import attention
+
+highlighted = [
+    attention(["rank"], color="#a000aa", face=False),  # you, just now
+    attention(["rank", "cite"], color="#2f8f8f", label="Assistant", icon="work"),
+    attention(["cite"], color="#d08700", label="Ana"),
+]
+```
+
 ## Callouts
 
 Notes on the canvas, anchored to a node, a port, or an edge:
