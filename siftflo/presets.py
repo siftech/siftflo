@@ -49,7 +49,11 @@ Marks (set apart without changing what a node or edge means: new,
 proposed, removed, ...): ``label`` (its word, on its chip), ``outline`` (a
 color for its chip's border and its edge halo; else quiet), ``dash``
 ("dashed"), and ``strike`` (true: a line through a card's title, an x
-across an edge).
+across an edge). A mark with ``toggle`` (true) is a person's to set, such as
+"pinned": offered on every node as a button (in a card's title row, at a
+glyph's lower right) with its ``icon`` (a built-in name, "pin" by default,
+or ``{"path": ...}``), filled while on, and its ``offer`` (the button's word
+while off, "Pin"; else its label). See :func:`siftflo.geometry.toggle_marks`.
 """
 
 from __future__ import annotations

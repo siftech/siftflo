@@ -139,3 +139,113 @@ export function MarkChips({ marks }) {
     </span>
   );
 }
+
+// Toggle marks (a mark whose spec says `toggle`): a mark a person sets on
+// the canvas, such as "pinned". Offered on every node, in a slot kept
+// whether it's on or off (so setting one never moves anything): a button
+// in a card's title row, before its status; on a glyph, a disc at its
+// lower right (its status has the lower left). On: its icon filled, always
+// shown. Off: outlined, shown while the node is hovered or selected (or
+// the button has keyboard focus). A click flips it at once and reports
+// toggledMark; the canvas keeps the person's choice until the app sends a
+// different value for it.
+
+// The canvas's toggle state: {overrides: {node: {mark: on}}, flip(node,
+// mark, on)}; none outside a canvas.
+export const ToggleContext = createContext(null);
+
+function toggleIcon(spec) {
+  if (spec.icon && typeof spec.icon === "object") {
+    return spec.icon.path;
+  }
+  return ICON_DATA.icons[spec.icon || "pin"] || ICON_DATA.icons.pin;
+}
+
+/** Each toggle mark offered on a node, and whether it's on: the person's
+ * choice, else whether the node's marks name it. */
+function useToggles(id, data) {
+  const toggles = useContext(ToggleContext);
+  const named = new Set(data.marks || []);
+  const mine = (toggles && toggles.overrides[id]) || {};
+  return (data.toggleList || []).map((spec) => ({
+    spec,
+    on: spec.name in mine ? mine[spec.name] : named.has(spec.name),
+    flip: toggles ? (on) => toggles.flip(id, spec.name, on) : null,
+  }));
+}
+
+function ToggleButton({ spec, on, flip, size, className }) {
+  // Its word: the mark's label while on ("Pinned"); its offer while off
+  // ("Pin"), else the label.
+  const word = on ? spec.label || spec.name : spec.offer || spec.label || spec.name;
+  return (
+    <button
+      type="button"
+      className={`${className} nodrag nopan${on ? " sf-on" : ""}`}
+      title={word}
+      aria-label={spec.offer || spec.label || spec.name}
+      aria-pressed={on}
+      disabled={!flip}
+      style={spec.outline ? { color: colorOf(spec.outline, null, "var(--sf-ink)") } : undefined}
+      onClick={(event) => {
+        // The node isn't selected (or its click reported) by its toggle.
+        event.stopPropagation();
+        if (flip) {
+          flip(!on);
+        }
+      }}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      <svg aria-hidden="true" width={size} height={size} viewBox="0 0 14 14">
+        <path
+          d={toggleIcon(spec)}
+          fill={on ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
+/** A card's (or container's) toggle marks, in its title row. */
+export function CardToggles({ id, data }) {
+  const toggles = useToggles(id, data);
+  if (!toggles.length) {
+    return null;
+  }
+  return toggles.map(({ spec, on, flip }) => (
+    <ToggleButton
+      key={spec.name}
+      spec={spec}
+      on={on}
+      flip={flip}
+      size={14}
+      className="sf-toggle"
+    />
+  ));
+}
+
+/** A glyph's toggle marks, on discs from its lower right outward. */
+export function GlyphToggles({ id, data }) {
+  const toggles = useToggles(id, data);
+  if (!toggles.length) {
+    return null;
+  }
+  return (
+    <span className="sf-glyph-toggles">
+      {toggles.map(({ spec, on, flip }) => (
+        <ToggleButton
+          key={spec.name}
+          spec={spec}
+          on={on}
+          flip={flip}
+          size={10}
+          className="sf-toggle sf-glyph-toggle"
+        />
+      ))}
+    </span>
+  );
+}

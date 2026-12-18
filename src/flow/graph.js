@@ -76,6 +76,8 @@ function parentsFirst(nodes) {
  */
 export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
   const nodes = [];
+  // The toggle marks, offered on every node (Python's toggle_marks).
+  const toggleList = toggleSpecs(vocabulary);
   const ports = new Map();
   const shapes = new Map();
   for (const node of appNodes || []) {
@@ -112,7 +114,12 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       portSpecs,
       measures,
       statusSpec: statusSpec(vocabulary, node.status, problems, { node: id }),
-      markList: markSpecs(vocabulary, node.marks, problems, { node: id }),
+      // A node's marks drawn as chips: its toggle marks are drawn as
+      // their buttons instead (toggleList, on when named in its marks).
+      markList: markSpecs(vocabulary, node.marks, problems, { node: id }).filter(
+        (mark) => !mark.toggle,
+      ),
+      toggleList,
     };
     checkNodeChoices(node, problems, id);
     const flowNode = {
@@ -126,7 +133,7 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       // but never less than its header and border ports need.
       flowNode.style = {
         width: node.width || spec.width || GEOMETRY.container.width,
-        height: containerHeight(node, spec),
+        height: containerHeight(data, spec),
       };
     }
     if (shape === "glyph") {
@@ -289,6 +296,13 @@ function markSpecs(vocabulary, marks, problems, where) {
     }
   }
   return found;
+}
+
+/** The vocabulary's toggle marks, in its order: [{name, ...spec}]. */
+export function toggleSpecs(vocabulary) {
+  return Object.entries(vocabulary.marks || {})
+    .filter(([name, spec]) => name !== "default" && spec && spec.toggle)
+    .map(([name, spec]) => ({ name, ...spec }));
 }
 
 /** A node's or edge's classes: the app's own (`className`), and siftflo's

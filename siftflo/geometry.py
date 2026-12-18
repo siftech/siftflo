@@ -53,6 +53,20 @@ def _spec(node: Mapping[str, Any], vocabulary: Vocabulary) -> Mapping[str, Any]:
     return kinds[kind]
 
 
+def toggle_marks(vocabulary: Vocabulary) -> list[str]:
+    """The vocabulary's toggle marks (a mark whose spec says ``toggle``), in
+    its order. Each is offered on every node: a button in a card's (or
+    container's) title row, on a glyph a disc at its lower right, filled
+    while it's on and outlined (shown on hover or selection) while it's off.
+    Their slots are kept whether they're on or off, so pinning a card, say,
+    never changes its height."""
+    return [
+        name
+        for name, spec in vocabulary["marks"].items()
+        if name != "default" and spec.get("toggle")
+    ]
+
+
 def node_shape(node: Mapping[str, Any], vocabulary: Vocabulary) -> str:
     """A node's shape: its own, else its kind's ("card", "glyph", or
     "container")."""
@@ -109,11 +123,20 @@ def node_text(
     shown = shown_level(node, vocabulary, level)
     if shown == "glyph":
         return {"title": None, "description": [], "note": [], "cut": {}}
-    return _text_of(node, _spec(node, vocabulary), shown)
+    return _text_of(
+        node,
+        _spec(node, vocabulary),
+        shown,
+        toggles=len(toggle_marks(vocabulary)),
+    )
 
 
 def _text_of(
-    node: Mapping[str, Any], spec: Mapping[str, Any], shown: str
+    node: Mapping[str, Any],
+    spec: Mapping[str, Any],
+    shown: str,
+    *,
+    toggles: int = 0,
 ) -> dict[str, Any]:
     card = GEOMETRY["card"]
     title_row = card["titleRow"]
@@ -134,6 +157,8 @@ def _text_of(
         # height never depends on statusStyle.
         if node.get("status") is not None:
             title_width -= title_row["gap"] + title_row["status"]
+        # Each toggle mark's slot too, on or off (see toggle_marks).
+        title_width -= toggles * (title_row["gap"] + title_row["toggle"])
         title, cut["title"] = wrap_text(
             node.get("title"),
             title_width,
@@ -191,7 +216,7 @@ def header_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
     follow), at the container's width. Its children go below it (their
     positions are relative to the container)."""
     spec = _spec(node, vocabulary)
-    text = _text_of(node, spec, "full")
+    text = _text_of(node, spec, "full", toggles=len(toggle_marks(vocabulary)))
     return (
         _border(node, spec, "full")
         + _title_row(text)
@@ -356,7 +381,7 @@ def node_size(
         )
     width = _width(node, spec, shown)
     border = _card_border(node, spec)
-    text = _text_of(node, spec, shown)
+    text = _text_of(node, spec, shown, toggles=len(toggle_marks(vocabulary)))
     if shown == "compact":
         return width, _title_row(text) + 2 * border
     inputs = len(node.get("inputs") or [])

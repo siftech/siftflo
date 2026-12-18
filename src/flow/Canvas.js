@@ -21,7 +21,7 @@ import { CalloutLayer } from "./Callouts";
 import { buildGraph, checkCallouts } from "./graph";
 import { DEFAULT_LEVEL_ZOOM, DEFAULT_MEASURES, sizeVariables } from "./geometry";
 import { DEFAULT_LABELS, LabelsContext } from "./labels";
-import { StatusStyleContext } from "./status";
+import { StatusStyleContext, ToggleContext } from "./status";
 import { AttentionFaces, Highlight, attentionOf } from "./highlight";
 import { LevelContext, levelAt } from "./levels";
 import { PortClickContext } from "./ports";
@@ -387,6 +387,53 @@ export default function Canvas(props) {
     }
     report({ changedLevel: { id, level, moved, time: now() } });
   }, [shifts, graph, reflow, report]);
+  // Toggle marks (a mark whose spec says `toggle`, such as "pinned"): a
+  // person flips one on the canvas, drawn at once and reported, without a
+  // round trip; their choice holds until the app sends a different value
+  // for that mark on that node (as a person's level does).
+  const [toggled, setToggled] = useState({});
+  const flipMark = useCallback(
+    (id, mark, on) => {
+      setToggled((before) => ({ ...before, [id]: { ...before[id], [mark]: on } }));
+      report({ toggledMark: withData({ id, mark, on, time: now() }, id) });
+    },
+    [report, withData],
+  );
+  const toggleState = useMemo(
+    () => ({ overrides: toggled, flip: flipMark }),
+    [toggled, flipMark],
+  );
+  const appMarks = useRef(new Map());
+  useEffect(() => {
+    const before = appMarks.current;
+    const named = new Map(
+      graph.nodes.map((node) => [node.id, new Set(node.data.marks || [])]),
+    );
+    appMarks.current = named;
+    setToggled((choices) => {
+      let changed = false;
+      const kept = {};
+      for (const [id, marks] of Object.entries(choices)) {
+        const current = named.get(id);
+        const was = before.get(id);
+        const left = {};
+        for (const [mark, on] of Object.entries(marks)) {
+          // Kept while the app's value is what it was (it hasn't caught up,
+          // or doesn't keep it); dropped once the app changes it, or the
+          // node is gone.
+          if (current && was && current.has(mark) === was.has(mark)) {
+            left[mark] = on;
+          } else {
+            changed = true;
+          }
+        }
+        if (Object.keys(left).length) {
+          kept[id] = left;
+        }
+      }
+      return changed ? kept : choices;
+    });
+  }, [graph]);
   const onNodeClick = useCallback(
     (_event, node) =>
       report({ clickedNode: withData({ id: node.id, time: now() }, node.id) }),
@@ -531,6 +578,7 @@ export default function Canvas(props) {
      <StatusStyleContext.Provider value={props.statusStyle || "icon"}>
       <EdgeLitContext.Provider value={lit}>
         <PortClickContext.Provider value={onPortClick}>
+          <ToggleContext.Provider value={toggleState}>
           <LevelContext.Provider value={chooseLevel}>
             <div
               id={props.id}
@@ -587,6 +635,7 @@ export default function Canvas(props) {
               </ReactFlow>
             </div>
           </LevelContext.Provider>
+          </ToggleContext.Provider>
         </PortClickContext.Provider>
       </EdgeLitContext.Provider>
      </StatusStyleContext.Provider>

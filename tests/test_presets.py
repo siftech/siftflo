@@ -35,7 +35,7 @@ FIELDS = {
     },
     "callouts": {"icon", "accent", "label"},
     "statuses": {"icon", "label", "accent"},
-    "marks": {"label", "outline", "dash", "strike"},
+    "marks": {"label", "outline", "dash", "strike", "toggle", "icon", "offer"},
 }
 CHOICES = {
     ("nodes", "shape"): {"card", "glyph", "container"},

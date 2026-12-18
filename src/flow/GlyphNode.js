@@ -10,7 +10,7 @@ import { Port } from "./ports";
 import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, Icon } from "./marks";
 import { LevelControls, useLingeringHover } from "./levels";
-import { GlyphStatus, MarkChips } from "./status";
+import { GlyphStatus, GlyphToggles, MarkChips } from "./status";
 import {
   PICTURE_GAP,
   PLATE,
@@ -69,6 +69,7 @@ function GlyphNode({ id, data, selected }) {
         y={height / 2 - corner - reach}
       />
       <GlyphStatus status={data.status} spec={data.statusSpec} />
+      <GlyphToggles id={id} data={data} />
       <MarkChips marks={data.markList} />
       <Label
         title={title}

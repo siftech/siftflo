@@ -21,7 +21,14 @@ import {
   titleRowHeight,
 } from "./geometry";
 import { Lines, TitleText, tooltipOf } from "./TextLines";
-import { CardStatus, GlyphStatus, MarkChips, Progress } from "./status";
+import {
+  CardStatus,
+  CardToggles,
+  GlyphStatus,
+  GlyphToggles,
+  MarkChips,
+  Progress,
+} from "./status";
 
 function CardNode({ id, data, selected }) {
   const [hovered, setHovered] = useLingeringHover();
@@ -83,6 +90,7 @@ function CardNode({ id, data, selected }) {
           struck={struck}
           tooltip={tooltipOf(data, full)}
         />
+        <CardToggles id={id} data={data} />
         <CardStatus status={data.status} spec={data.statusSpec} />
         <Progress progress={data.progress} spec={data.statusSpec} />
         <Port node={id} port={NODE_OUT} side="source" hidden />
@@ -212,6 +220,7 @@ function CardAsGlyph({ id, data, selected }) {
         <Port node={id} port={NODE_OUT} side="source" hidden />
         <Badge badge={data.badge} x={extent.x * 2 + 1} y={-1} />
         <GlyphStatus status={data.status} spec={data.statusSpec} />
+        <GlyphToggles id={id} data={data} />
         <MarkChips marks={data.markList} />
         <Label title={data.title} place="below" />
       </div>

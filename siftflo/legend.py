@@ -221,6 +221,28 @@ def mark_chip(
     )
 
 
+def toggle_icon(
+    spec: Mapping[str, Any],
+    *,
+    size: float,
+    color: str,
+    word: str,
+) -> str:
+    """A toggle mark's icon (a mark whose spec says ``toggle``, such as
+    "pinned"), filled, as the canvas draws it while it's on."""
+    icon = spec.get("icon")
+    if isinstance(icon, Mapping):
+        path = icon.get("path")
+    else:
+        icons = ICONS["icons"]
+        path = icons.get(icon or "pin", icons["pin"])
+    body = (
+        f'<path d="{path}" fill="{color}" stroke="{color}" stroke-width="1.5" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+    return _svg(size, size, "0 0 14 14", body, word)
+
+
 def _in_use(graph: Mapping[str, Any]) -> dict[str, list[str]]:
     """The kinds a graph's nodes and edges name, each once, in order."""
     used: dict[str, list[str]] = {section: [] for section in SECTIONS}
@@ -293,6 +315,8 @@ def legend(
                 )
             elif section == "statuses":
                 svg = status_icon(name, spec, size=size, color=color, word=word)
+            elif spec.get("toggle"):
+                svg = toggle_icon(spec, size=size, color=color, word=word)
             else:
                 svg = mark_chip(spec, size=size, color=color, word=word)
             entries.append(

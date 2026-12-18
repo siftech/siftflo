@@ -159,6 +159,30 @@ graph = Audit()
 graph.add_card("search", kind="task", status="running", progress=0.4, marks=["new"])
 ```
 
+A mark whose spec says `toggle` is a person's to set on the canvas, such as
+"pinned": every node offers it, as a button in a card's title row (before
+the status) or on a disc at a glyph's lower right, with its `icon` (`"pin"`,
+built in, by default; or `{"path": ...}` in a 14 × 14 box). On, the icon is
+filled and always shown; off, it's outlined and shows while the node is
+hovered or selected, its `offer` (say, "Pin") as its word. A click flips it
+at once, without selecting the node, and reports `toggledMark`
+(`{id, mark, on}`, and the node's `data`); the canvas keeps the person's
+choice until the app sends a different value for it (the node's `marks`
+naming it or not), so the app can just save it. The slots are kept on or
+off, so a card's size never changes when it's pinned. On an edge, a toggle
+mark is an ordinary mark.
+
+```python
+class Pinning(WorkflowGraph):
+    vocabulary = {
+        "marks": {"pinned": {"label": "Pinned", "offer": "Pin", "toggle": True}},
+    }
+
+
+graph = Pinning()
+graph.add_card("search", kind="task", marks=["pinned"])  # pinned already
+```
+
 ## Sizes, for laying out
 
 siftflo places nothing: positions are the app's. To place nodes without
@@ -265,7 +289,8 @@ for entry in graph.legend(size=18):  # the kinds in use; in_use=False: all
 
 Entries are the node kinds (their family's shape with their icon), edge
 kinds (a short line, dashed and ended as drawn), statuses (their icons),
-and marks (their chips) a graph uses, in that order. A kind's word is its
+and marks (their chips; a toggle mark's icon, filled) a graph uses, in that
+order. A kind's word is its
 spec's `label`, else its name.
 
 ## Highlighting from beside the canvas
@@ -359,7 +384,8 @@ dark, or the browser's setting is `colorMode`.
 Each is a prop a callback reads: `clickedNode`, `doubleClickedNode`,
 `clickedEdge`, `clickedPort` (`{node, port, side}`), `clickedPane` (where,
 in the graph's coordinates), `selectedNodes`, `selectedEdges`,
-`changedLevel`, `clickedCallout`, `movedCallout`, and `problems`. Clicks
+`changedLevel`, `toggledMark`, `clickedCallout`, `movedCallout`, and
+`problems`. Clicks
 carry a `time`, so clicking the same thing twice is two events, and the
 clicked item's `data` (a port's, its node's).
 

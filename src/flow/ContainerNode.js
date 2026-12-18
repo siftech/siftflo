@@ -11,7 +11,7 @@ import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, KindBadge } from "./marks";
 import { LevelControls, useLingeringHover } from "./levels";
 import CardNode from "./CardNode";
-import { CardStatus, MarkChips, Progress } from "./status";
+import { CardStatus, CardToggles, MarkChips, Progress } from "./status";
 import { borderPortTops, hasPorts, nodeText, titleRowHeight } from "./geometry";
 import { Lines, TitleText, tooltipOf } from "./TextLines";
 
@@ -73,6 +73,7 @@ function ContainerNode(props) {
           struck={(data.markList || []).some((mark) => mark.strike)}
           tooltip={tooltipOf(data, true)}
         />
+        <CardToggles id={id} data={data} />
         <CardStatus status={data.status} spec={data.statusSpec} />
         <Progress progress={data.progress} spec={data.statusSpec} />
         <Port node={id} port={NODE_OUT} side="source" hidden />

@@ -101,6 +101,8 @@ export function nodeText(node, spec, shape, shown) {
     if (node.status !== undefined && node.status !== null) {
       titleWidth -= titleRow.gap + titleRow.status;
     }
+    // Each toggle mark's slot too, on or off (Python's toggle_marks).
+    titleWidth -= (node.toggleList || []).length * (titleRow.gap + titleRow.toggle);
     const wrapped = wrapText(node.title, titleWidth, {
       size: titleRow.size,
       weight: "semibold",
@@ -230,6 +232,7 @@ export function sizeVariables() {
     "--sf-title-row-gap": `${card.titleRow.gap}px`,
     "--sf-title-size": `${card.titleRow.size}px`,
     "--sf-title-line": `${card.titleRow.line}px`,
+    "--sf-toggle-size": `${card.titleRow.toggle}px`,
     "--sf-description-size": `${card.description.size}px`,
     "--sf-description-line": `${card.description.line}px`,
     "--sf-description-below": `${card.description.below}px`,

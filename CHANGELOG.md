@@ -8,6 +8,34 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.13.0 (2026-12-18)
+
+### Added
+
+- Toggle marks: a mark whose spec says `toggle` (such as "pinned") is a
+  person's to set on the canvas. Every node offers it, as a button in a
+  card's (or container's) title row, before its status, or on a disc at a
+  glyph's lower right, with its `icon` (`"pin"`, new among the built-in
+  icons, by default; or `{"path": ...}`). On, the icon is filled and always
+  shown; off, it's outlined and shows while the node is hovered or
+  selected (or the button has keyboard focus), its `offer` ("Pin") as its
+  word. A click flips it at once, without selecting the node, and reports
+  `toggledMark` (`{id, mark, on, time}`, and the node's `data`). The canvas
+  keeps the person's choice until the app sends a different value for that
+  mark on that node, so an app can save the change without sending the
+  graph back. On an edge, a toggle mark is an ordinary mark.
+- `siftflo.geometry.toggle_marks(vocabulary)`: the vocabulary's toggle
+  marks, in order. The legend draws a toggle mark as its icon, filled.
+
+### Changed
+
+- **Breaking, for layouts with wrapped titles:** in a vocabulary with
+  toggle marks, a wrapped title (`titleLines` over 1) gives each toggle
+  mark a 14 px slot and a gap, on or off, so pinning never changes a card's
+  size; such titles may take a line more than before. `node_size`,
+  `node_text`, `header_height`, and reflow count it. Vocabularies without
+  toggle marks are unchanged.
+
 ## 0.12.1 (2026-12-18)
 
 ### Fixed

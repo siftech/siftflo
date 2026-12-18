@@ -265,7 +265,8 @@ class FlowGraph:
         draws it faint; `class_name` is added to its element. `status` names
         one of the vocabulary's statuses, shown at its title row's right;
         `progress` (0 to 1) a line along its title row's foot; `marks` names
-        the vocabulary's marks, shown as chips above it. `description` (what
+        the vocabulary's marks, shown as chips above it (a toggle mark it
+        names, such as "pinned", is on: its button filled). `description` (what
         it's for) sits beneath its title, `note` after its rows; its title
         wraps to `title_lines` (else its kind's, else one). `extra` passes
         fields the canvas takes under its own names.
@@ -314,7 +315,8 @@ class FlowGraph:
         """Add a glyph: a small mark, or a picture (`image`), its title and
         `value` beside it ("below" or "right", `label_position`). `at` is its
         center. `stack` draws a few alike as layers. A `status` shows at its
-        lower left; `marks` as chips above it; `description` is its tooltip.
+        lower left; `marks` as chips above it (a toggle mark, on, filled at
+        its lower right); `description` is its tooltip.
         """
         fields = {
             "description": description,

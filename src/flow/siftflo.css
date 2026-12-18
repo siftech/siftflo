@@ -576,6 +576,66 @@
     background: var(--sf-accent);
   }
 
+  /* Toggle marks (such as "pinned"): a button in the title row, before
+     the status, in a slot kept on or off. On: the icon filled, in ink, always
+     shown. Off: outlined, in the muted ink, shown only while the node is
+     hovered or selected (or the button has keyboard focus). */
+  .siftflo .sf-toggle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--sf-toggle-size);
+    height: var(--sf-toggle-size);
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--sf-muted);
+    cursor: pointer;
+    visibility: hidden;
+  }
+
+  .siftflo .sf-toggle.sf-on {
+    color: var(--sf-ink);
+  }
+
+  .siftflo .sf-toggle:hover {
+    color: var(--sf-ink);
+  }
+
+  .siftflo .sf-toggle.sf-on,
+  .siftflo .react-flow__node:hover .sf-toggle,
+  .siftflo .react-flow__node.selected .sf-toggle,
+  .siftflo .sf-toggle:focus-visible {
+    visibility: visible;
+  }
+
+  .siftflo .sf-toggle:focus-visible {
+    outline: 2px solid var(--sf-selection);
+    outline-offset: 1px;
+  }
+
+  .siftflo .sf-title-wrapped > .sf-toggle {
+    margin-top: calc((var(--sf-title-height) - var(--sf-toggle-size)) / 2);
+  }
+
+  /* A glyph's: discs like its status's, from its lower right outward. */
+  .siftflo .sf-glyph-toggles {
+    position: absolute;
+    left: calc(100% - 11px);
+    bottom: -4px;
+    display: flex;
+    gap: 2px;
+  }
+
+  .siftflo .sf-glyph-toggle {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--sf-card);
+    box-shadow: 0 0 0 1px var(--sf-line);
+  }
+
   /* A glyph's status: a small disc of the card's color at its lower left,
      ringed in line, the icon inside (its word on hover, to its left). */
   .siftflo .sf-glyph-status {

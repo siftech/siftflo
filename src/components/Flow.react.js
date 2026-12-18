@@ -135,7 +135,7 @@ Flow.propTypes = {
    * title row's right, or a glyph's lower left; a card's `progress` (0 to
    * 1) as a line along its title row's foot. Its `marks` (names from the
    * vocabulary's marks: new, proposed, ...) show as chips with their words,
-   * right-justified above it.
+   * right-justified above it; a toggle mark it names is on (see below).
    *
    * `edges`: each has a `source` and a `target` (node ids), and may name a
    * `sourcePort` (an output's id; "out", the node itself, by default) and a
@@ -158,7 +158,13 @@ Flow.propTypes = {
    * or {path}), `label` (its word), and `accent` (a color, only if the app
    * wants one: statuses are ink). A mark's: `label`, `outline` (its chip's
    * border and its edge halo's color; else quiet), `dash` ("dashed"), and
-   * `strike` (a line through a card's title, an ✕ across an edge). `preset`
+   * `strike` (a line through a card's title, an ✕ across an edge). A mark
+   * whose spec says `toggle` (such as "pinned") is a person's to set: every
+   * node offers it, as a button in a card's title row (a glyph's at its
+   * lower right) with its `icon` (a built-in name, "pin" by default, or
+   * {path}), filled while on, outlined and shown on hover while off, its
+   * `offer` the button's word while off ("Pin"); a click flips it and
+   * reports `toggledMark`. On an edge, it's an ordinary mark. `preset`
    * ("workflow" or "provenance"), if given, is merged under it; without
    * one, the vocabulary is the whole of it, as the graph classes send it.
    */
@@ -417,6 +423,14 @@ Flow.propTypes = {
    * app places them: a glyph's center, a card's top-left corner).
    */
   changedLevel: PropTypes.object,
+
+  /**
+   * The toggle mark a person last flipped: {id, mark, on, time}, and the
+   * node's `data`. The canvas shows the change at once and keeps it until
+   * the app sends a different value for that mark on that node (the node's
+   * `marks` naming it, or not), so the app needn't send the graph back.
+   */
+  toggledMark: PropTypes.object,
 
   /** The callout last clicked (or its mark): {id, open, time}. */
   clickedCallout: PropTypes.object,
