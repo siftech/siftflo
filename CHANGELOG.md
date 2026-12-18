@@ -8,6 +8,28 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.11.0 (2026-12-18)
+
+### Added
+
+- `graph.container_min_height(id)` (and `siftflo.geometry`'s): an expanded
+  container's header, then its border ports down its busier side, and room
+  below the last. The ports' spacing moved to `geometry.json`
+  (`container.portsBelow`, `portStep`, `portsEnd`), read by the canvas and
+  Python.
+
+### Changed
+
+- A description followed by rows (or a container's description followed by
+  border ports) has a rule under it, as between inputs and outputs, in
+  place of the gap; `node_size` and `header_height` count it, so such cards
+  and headers are 4 px taller.
+- A container's header (its title row and description) is one band on the
+  card's color; the tinted area begins below it.
+- A container is never drawn shorter than `container_min_height`: given
+  less, the canvas draws it that tall, and `node_size` and reflow say so.
+  Nothing moves: it only grows at the bottom.
+
 ## 0.10.0 (2026-12-17)
 
 ### Added

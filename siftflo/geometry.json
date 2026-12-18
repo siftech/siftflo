@@ -37,7 +37,10 @@
   "container": {
     "width": 420,
     "height": 260,
-    "collapsedWidth": 220
+    "collapsedWidth": 220,
+    "portsBelow": 14,
+    "portStep": 24,
+    "portsEnd": 18
   },
   "glyph": {
     "ring": 3.4,

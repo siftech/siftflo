@@ -541,6 +541,13 @@ class FlowGraph:
         below it. See :func:`siftflo.geometry.header_height`."""
         return geometry.header_height(self.node(id), self.vocabulary)
 
+    def container_min_height(self, id: str) -> float:
+        """The least an expanded container is drawn: its header, then its
+        border ports down its busier side. Given less, it's drawn this tall
+        (and :meth:`node_size` says so). See
+        :func:`siftflo.geometry.container_min_height`."""
+        return geometry.container_min_height(self.node(id), self.vocabulary)
+
     def node_text(self, id: str, *, level: str | None = None) -> dict[str, Any]:
         """The lines the node's title, description, and note are drawn in:
         see :func:`siftflo.geometry.node_text`."""

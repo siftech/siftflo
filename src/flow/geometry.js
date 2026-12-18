@@ -136,12 +136,46 @@ export function titleRowHeight(text) {
   return GEOMETRY.card.title + (lines - 1) * GEOMETRY.card.titleRow.line;
 }
 
-/** A description's block: its lines and the gap below, or nothing. */
-export function descriptionHeight(text) {
-  const { description } = GEOMETRY.card;
-  return text.description.length
-    ? text.description.length * description.line + description.below
-    : 0;
+/** Whether a card has rows, or a container border ports. */
+export function hasPorts(node) {
+  return Boolean((node.inputs || []).length || (node.outputs || []).length);
+}
+
+/** A description's block: its lines, then a rule when rows (or border
+ * ports) follow it, else a gap; or nothing. */
+export function descriptionHeight(text, ruled) {
+  const { card } = GEOMETRY;
+  if (!text.description.length) {
+    return 0;
+  }
+  const lines = text.description.length * card.description.line;
+  return ruled
+    ? lines + card.dividerAbove + card.dividerLine + card.dividerBelow
+    : lines + card.description.below;
+}
+
+/** An expanded container's header from its top (siftflo.geometry's
+ * header_height): border, title row, gap, description and its rule. */
+export function headerHeight(node, spec) {
+  const text = nodeText(node, spec, "container", "full");
+  return (
+    borderAt(node, spec, "container", "full") +
+    titleRowHeight(text) +
+    GEOMETRY.card.titleGap +
+    descriptionHeight(text, hasPorts(node))
+  );
+}
+
+/** The least an expanded container is drawn: its header, then its border
+ * ports down its busier side, and room below the last. */
+export function containerMinHeight(node, spec) {
+  const { container } = GEOMETRY;
+  const ports = Math.max((node.inputs || []).length, (node.outputs || []).length);
+  let height = headerHeight(node, spec);
+  if (ports) {
+    height += container.portsBelow + (ports - 1) * container.portStep + container.portsEnd;
+  }
+  return height;
 }
 
 /**

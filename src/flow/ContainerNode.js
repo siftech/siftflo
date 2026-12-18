@@ -12,13 +12,13 @@ import { Badge, KindBadge } from "./marks";
 import { LevelControls } from "./levels";
 import CardNode from "./CardNode";
 import { CardStatus, MarkChips, Progress } from "./status";
-import { descriptionHeight, GEOMETRY, nodeText, titleRowHeight } from "./geometry";
+import { GEOMETRY, hasPorts, headerHeight, nodeText, titleRowHeight } from "./geometry";
 import { Lines, TitleText, tooltipOf } from "./TextLines";
 
 // Where the first border port sits below the header (its title row, and
-// description), and the step between them.
-const BELOW_HEADER = 14;
-const PORT_STEP = 24;
+// description), and the step between them (geometry.json, which Python's
+// container_min_height reads too).
+const { portsBelow: BELOW_HEADER, portStep: PORT_STEP } = GEOMETRY.container;
 
 function ContainerNode(props) {
   const { id, data, selected } = props;
@@ -36,10 +36,12 @@ function ContainerNode(props) {
   if (color) {
     classes.push("sf-colored");
   }
-  // The header's lines at the container's width (Python's header_height).
+  // The header's lines at the container's width (Python's header_height,
+  // which counts the top border: ports sit inside it, so it's taken off).
   const text = nodeText(data, spec, "container", "full");
-  const header =
-    titleRowHeight(text) + GEOMETRY.card.titleGap + descriptionHeight(text);
+  const ruled = text.description.length > 0 && hasPorts(data);
+  const border = color ? 2 : 1;
+  const header = headerHeight(data, spec) - border;
   const at = (index) => ({ top: header + BELOW_HEADER + index * PORT_STEP });
   return (
     <div
@@ -55,6 +57,9 @@ function ContainerNode(props) {
         visible={hovered || selected}
         onHover={setHovered}
       />
+      {/* The header: title row and description, on the card's color as
+          one band (proposal 14), the tinted area beginning below it. */}
+      <div className="sf-container-header">
       <div
         className={
           text.title
@@ -77,11 +82,14 @@ function ContainerNode(props) {
       </div>
       {text.description.length ? (
         <Lines
-          className="sf-description"
+          className={ruled ? "sf-description sf-ruled" : "sf-description"}
           lines={text.description}
           title={text.cut.description ? data.description : undefined}
         />
       ) : null}
+      {/* A rule across the header's foot when border ports follow. */}
+      {ruled ? <div className="sf-divider" /> : null}
+      </div>
       {(data.inputs || []).map((row, index) => (
         <div key={`in-${row.id}`}>
           <Port

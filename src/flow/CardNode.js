@@ -89,10 +89,19 @@ function CardNode({ id, data, selected }) {
       </div>
       {text.description.length ? (
         <Lines
-          className="sf-description"
+          className={
+            inputs.length || outputs.length
+              ? "sf-description sf-ruled"
+              : "sf-description"
+          }
           lines={text.description}
           title={text.cut.description ? data.description : undefined}
         />
+      ) : null}
+      {/* A rule between the description and the rows (proposal 13), as
+          between inputs and outputs, so the two don't run together. */}
+      {text.description.length && (inputs.length || outputs.length) ? (
+        <div className="sf-divider" />
       ) : null}
       {full
         ? inputs.map((row) => (

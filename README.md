@@ -173,16 +173,23 @@ reads too, and a browser test holds the two to within a pixel.
 width, height = graph.node_size("claim")  # a card: from its top-left corner
 room = graph.label_box("rate")  # a glyph's label: {x, y, width, height}
 top = graph.header_height("group")  # a container's children go below this
+least = graph.container_min_height("group")  # its header and border ports
 ```
+
+A container is the size the app gives it, but never shorter than its header
+and the border ports down its busier side need (`container_min_height`): the
+canvas draws it that tall, and `node_size` says so.
 
 ## Text that wraps
 
 A title is one line, cut short with "…", unless its node or kind says
 `titleLines` (a statement, say: `titleLines: 4`). A `description`, beneath
 the title, says what a card or container is for, in up to three lines; a
-`note` follows the rows, in up to three. A compact card shows its title
-alone (the description in its tooltip); a glyph's description is its
-tooltip.
+`note` follows the rows, in up to three. A rule separates a description
+from the rows below it (or a container's description from its border
+ports), and a container's title and description sit together on the card's
+color. A compact card shows its title alone (the description in its
+tooltip); a glyph's description is its tooltip.
 
 How text wraps depends on the font, which Python can't see, so neither side
 asks it: both wrap with one table of character widths (`text.json`, the

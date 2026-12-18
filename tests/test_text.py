@@ -109,14 +109,14 @@ def test_a_description_beneath_the_title_up_to_three_lines():
     graph.add_card("short", kind="task", inputs=[row("q")], description="Finds it.")
     graph.add_card("long", kind="task", inputs=[row("q")], description="words " * 60)
     bare = graph.node_size("bare")[1]
-    assert (
-        graph.node_size("short")[1] == bare + DESCRIPTION["line"] + DESCRIPTION["below"]
-    )
+    # Rows follow, so a rule does too (0.11.0), as between inputs and outputs.
+    rule = CARD["dividerAbove"] + CARD["dividerLine"] + CARD["dividerBelow"]
+    assert graph.node_size("short")[1] == bare + DESCRIPTION["line"] + rule
     text = graph.node_text("long")
     assert len(text["description"]) == DESCRIPTION["lines"]
     assert text["cut"]["description"]
     assert graph.node_size("long")[1] == (
-        bare + DESCRIPTION["lines"] * DESCRIPTION["line"] + DESCRIPTION["below"]
+        bare + DESCRIPTION["lines"] * DESCRIPTION["line"] + rule
     )
 
 

@@ -227,6 +227,12 @@
     color: var(--sf-muted);
   }
 
+  /* Followed by a rule (rows, or a container's border ports, below it):
+     the rule's own margins space it. */
+  .siftflo .sf-description.sf-ruled {
+    margin-bottom: 0;
+  }
+
   /* A row spans the card, so its port sits on the card's edge. */
   .siftflo .sf-row {
     position: relative;
@@ -728,6 +734,17 @@
 
   .siftflo .sf-container.sf-colored {
     border: 2px solid var(--sf-data);
+  }
+
+  /* A container's header, its title row and description, on the card's
+     color as one band, so its words never sit on the tint and the dots. */
+  .siftflo .sf-container-header {
+    /* flow-root: the band holds its children's margins (the gaps after
+       the title row and the description), so it ends where Python's
+       header_height says. */
+    display: flow-root;
+    background: var(--sf-card);
+    border-radius: 11px 11px 0 0;
   }
 
   .siftflo .sf-container-title {

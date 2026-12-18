@@ -6,6 +6,7 @@
 // callout anchored to nothing are reported too.
 
 import {
+  containerMinHeight,
   GEOMETRY,
   glyphExtent,
   glyphScale,
@@ -120,10 +121,14 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
       data,
     };
     if (shape === "container") {
-      // A container's size is the app's: its children are laid out in it.
+      // A container's size is the app's (its children are laid out in it),
+      // but never less than its header and border ports need.
       flowNode.style = {
         width: node.width || spec.width || GEOMETRY.container.width,
-        height: node.height || GEOMETRY.container.height,
+        height: Math.max(
+          node.height || GEOMETRY.container.height,
+          containerMinHeight(node, spec),
+        ),
       };
     }
     if (shape === "glyph") {

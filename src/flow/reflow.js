@@ -13,7 +13,9 @@
 
 import {
   cardBorder,
+  containerMinHeight,
   descriptionHeight,
+  hasPorts,
   GEOMETRY,
   glyphExtent,
   glyphScale,
@@ -54,7 +56,10 @@ export function nodeSize(node, level, ring) {
     return [extent.x * 2, extent.y * 2];
   }
   if (node.shape === "container" && shown === "full") {
-    return [node.width || spec.width || container.width, node.height || container.height];
+    return [
+      node.width || spec.width || container.width,
+      Math.max(node.height || container.height, containerMinHeight(node, spec)),
+    ];
   }
   const width = nodeWidth(node, spec, node.shape, shown);
   const border = cardBorder(node, spec);
@@ -65,7 +70,7 @@ export function nodeSize(node, level, ring) {
   const inputs = (node.inputs || []).length;
   const outputs = (node.outputs || []).length;
   let height = 2 * border + titleRowHeight(text) + card.titleGap;
-  height += descriptionHeight(text);
+  height += descriptionHeight(text, hasPorts(node));
   height += (inputs + outputs) * card.row;
   if (inputs && outputs) {
     height += card.dividerAbove + card.dividerLine + card.dividerBelow;

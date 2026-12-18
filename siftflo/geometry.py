@@ -168,25 +168,53 @@ def _title_row(text: Mapping[str, Any]) -> float:
     return card["title"] + (lines - 1) * card["titleRow"]["line"]
 
 
-def _description_block(text: Mapping[str, Any]) -> float:
-    spec = GEOMETRY["card"]["description"]
+def _description_block(text: Mapping[str, Any], *, ruled: bool) -> float:
+    """A description's lines, then a rule when rows (or a container's
+    border ports) follow it, as between inputs and outputs; else a gap."""
+    card = GEOMETRY["card"]
     if not text["description"]:
         return 0
-    return len(text["description"]) * spec["line"] + spec["below"]
+    lines = len(text["description"]) * card["description"]["line"]
+    if ruled:
+        return lines + card["dividerAbove"] + card["dividerLine"] + card["dividerBelow"]
+    return lines + card["description"]["below"]
+
+
+def _has_ports(node: Mapping[str, Any]) -> bool:
+    """Whether a card has rows, or a container border ports."""
+    return bool(node.get("inputs") or node.get("outputs"))
 
 
 def header_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
     """An expanded container's header, in px from its top: its border,
-    title row, and description, at the container's width. Its children go
-    below it (their positions are relative to the container)."""
+    title row, and description (and the rule under it, when border ports
+    follow), at the container's width. Its children go below it (their
+    positions are relative to the container)."""
     spec = _spec(node, vocabulary)
     text = _text_of(node, spec, "full")
     return (
         _border(node, spec, "full")
         + _title_row(text)
         + GEOMETRY["card"]["titleGap"]
-        + _description_block(text)
+        + _description_block(text, ruled=_has_ports(node))
     )
+
+
+def container_min_height(node: Mapping[str, Any], vocabulary: Vocabulary) -> float:
+    """The least an expanded container is drawn: its header, then its
+    border ports down its busier side (inputs left, outputs right), and
+    room below the last. A container given less is drawn this tall, by the
+    canvas and by :func:`node_size` alike."""
+    container = GEOMETRY["container"]
+    ports = max(len(node.get("inputs") or []), len(node.get("outputs") or []))
+    height = header_height(node, vocabulary)
+    if ports:
+        height += (
+            container["portsBelow"]
+            + (ports - 1) * container["portStep"]
+            + container["portsEnd"]
+        )
+    return height
 
 
 def stack_layers(count: Any) -> int:
@@ -284,7 +312,10 @@ def node_size(
         container = GEOMETRY["container"]
         return (
             node.get("width") or spec.get("width") or container["width"],
-            node.get("height") or container["height"],
+            max(
+                node.get("height") or container["height"],
+                container_min_height(node, vocabulary),
+            ),
         )
     width = _width(node, spec, shown)
     border = _card_border(node, spec)
@@ -294,7 +325,7 @@ def node_size(
     inputs = len(node.get("inputs") or [])
     outputs = len(node.get("outputs") or [])
     height = 2 * border + _title_row(text) + card["titleGap"]
-    height += _description_block(text)
+    height += _description_block(text, ruled=_has_ports(node))
     height += (inputs + outputs) * card["row"]
     if inputs and outputs:
         height += card["dividerAbove"] + card["dividerLine"] + card["dividerBelow"]
