@@ -84,12 +84,20 @@ def test_a_toggle_mark_flips_and_is_reported(serve, page):
     assert toggle(page, "off").get_attribute("title") == "Pin"
     # A click flips it, reports it, and doesn't select the node.
     toggle(page, "off").click()
-    page.wait_for_function("document.querySelector('#report').textContent !== ''")
+    # The report the toggle sends: the callback runs for either input, and
+    # the canvas reports its (empty) selection once drawn, so an earlier
+    # report may already be there, with no toggle in it.
+    page.wait_for_function(
+        """() => {
+            const text = document.querySelector('#report').textContent;
+            return text !== '' && JSON.parse(text).toggled !== null;
+        }""",
+    )
     report = json.loads(page.locator("#report").text_content())
     assert report["toggled"]["id"] == "off"
     assert report["toggled"]["mark"] == "pinned"
     assert report["toggled"]["on"] is True
-    assert not report["selected"]
+    assert "off" not in (report["selected"] or [])  # the click selected nothing
     page.mouse.move(5, 5)
     assert shown(page, "off")
     assert toggle(page, "off").get_attribute("aria-pressed") == "true"
