@@ -69,12 +69,12 @@
     "edges": {
       "default": {},
       "usage": {},
-      "generation": {"mid": "chevron"},
+      "generation": {"outline": true},
       "dependency": {"dash": "dotted", "takesColor": false},
       "flow": {"takesColor": false},
       "implied": {"opacity": 0.28},
       "permitted": {"dash": "dashed"},
-      "alternative": {"mid": "chevron", "join": "any"}
+      "alternative": {"outline": true, "join": "any"}
     },
     "callouts": {
       "default": {"icon": "directive", "accent": "muted"},

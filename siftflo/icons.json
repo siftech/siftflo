@@ -37,6 +37,13 @@
       "dashed": "4 4",
       "dotted": "0.1 6"
     },
-    "chevron": "M-3.5 -5 L3.5 0 L-3.5 5"
+    "chevron": "M-3.5 -5 L3.5 0 L-3.5 5",
+    "outline": {
+      "_about": "An outlined edge kind (outline: true), in units of the edge measure (2 by default: a band 8 px wide, rims of 2.4, its head 15.8 px across, rims included, and 11 long). Round 17's choice.",
+      "band": 4,
+      "rim": 1.2,
+      "headHalf": 2.75,
+      "headLength": 5.5
+    }
   }
 }

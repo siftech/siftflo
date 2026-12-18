@@ -25,6 +25,9 @@ node's own color, or "none" for hollow), ``size`` (px).
 
 Edge kinds: ``dash`` ("dashed", "dotted", or an SVG dash pattern),
 ``opacity``, ``mid`` ("chevron"), ``end`` ("arrow", "bar", or "circle"),
+``outline`` (true: drawn as a band in the card's color, its rims and a
+hollow head at its end in the edge's color; its ``mid`` and ``end`` not
+drawn: the provenance preset's ``generation`` and ``alternative``),
 ``weight`` (a multiple of the edge width), ``takesColor`` (false for
 edges that carry no confidence, which stay the theme's edge color), and
 ``join`` ("any": edges of the kind arriving at one port are alternatives,
@@ -32,7 +35,8 @@ an arc drawn across them), ``labels`` ("always", "hover", or "off": the
 kind's labels shown so, over the canvas's ``edgeLabels``), and ``label`` (its
 word in a legend; else its name).
 
-A ``size`` or ``labels`` outside its choices is reported by ``check()`` (as
+A ``size``, ``labels``, or ``outline`` outside its choices is reported by
+``check()`` (as
 the canvas reports it: once, for its kind) and drawn as if unset.
 
 Callout kinds: ``icon`` (as a node kind's) and ``accent`` (a color or a

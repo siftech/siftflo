@@ -826,13 +826,32 @@ def _resolve_vocabulary(
 # The fields whose values are one of a few names, by section, as the canvas
 # checks them (vocabulary.js's CHOICES): a value outside them is reported
 # once, for its kind, and drawn as if unset.
-CHOICES: dict[str, dict[str, tuple[str, ...]]] = {
+CHOICES: dict[str, dict[str, tuple[Any, ...]]] = {
     "nodes": {
         "size": tuple(geometry.GEOMETRY["glyph"]["sizes"]),
         "portSpacing": ("top", "even"),
     },
-    "edges": {"labels": ("always", "hover", "off")},
+    "edges": {
+        "labels": ("always", "hover", "off"),
+        "outline": (True, False),
+    },
 }
+
+
+def _is_choice(value: Any, choices: tuple[Any, ...]) -> bool:
+    # True and False only as themselves: 1 == True in Python, but the
+    # canvas (JavaScript's includes) takes neither 1 nor "true" for true.
+    return any(
+        (value is choice) if isinstance(choice, bool) else (value == choice)
+        for choice in choices
+    )
+
+
+def _choice_word(choice: Any) -> str:
+    # As the canvas writes it: true and false in JavaScript's words.
+    if isinstance(choice, bool):
+        return "true" if choice else "false"
+    return str(choice)
 
 
 def _check_choices(vocabulary: Vocabulary, problems: list[dict[str, Any]]) -> None:
@@ -840,8 +859,9 @@ def _check_choices(vocabulary: Vocabulary, problems: list[dict[str, Any]]) -> No
         for kind, spec in vocabulary[section].items():
             for field, choices in fields.items():
                 value = spec.get(field)
-                if value is None or value in choices:
+                if value is None or _is_choice(value, choices):
                     continue
+                words = ", ".join(_choice_word(choice) for choice in choices)
                 problems.append(
                     {
                         "problem": "unknown choice",
@@ -851,7 +871,7 @@ def _check_choices(vocabulary: Vocabulary, problems: list[dict[str, Any]]) -> No
                         "value": value,
                         "detail": (
                             f'{section} kind "{kind}": {field} is one of '
-                            f'{", ".join(choices)}, not "{value}"; drawn as if unset'
+                            f'{words}, not "{value}"; drawn as if unset'
                         ),
                     },
                 )

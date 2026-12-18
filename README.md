@@ -364,7 +364,8 @@ points at the container until it's expanded again.
 Two presets ship: **workflow** (cards for tasks, tools, and models; glyphs
 for values and documents) and **provenance** (glyphs for agents, records,
 and values; cards for activities, assessments, and claims; ports marking an
-argument's bearing by shape; edges that carry no confidence left
+argument's bearing by shape; what an activity generated drawn as a hollow
+arrow, its outline in the edge's color; edges that carry no confidence left
 uncolored). Extend one with the app's own kinds:
 
 ```python
@@ -385,7 +386,10 @@ class RatesGraph(ProvenanceGraph):
 assert RatesGraph.vocabulary == extend(PROVENANCE, ours)  # the whole, merged
 ```
 
-Every field a kind may set is in `siftflo.presets`' docstring. Ring and edge
+Every field a kind may set is in `siftflo.presets`' docstring. An edge
+kind with `outline: True` is drawn as a band in the card's color, its rims
+and a hollow head in the edge's color (or the line color), above the edges
+that aren't outlined. Ring and edge
 widths are `measures` (`{"ring": 1.5, "edge": 2.0}`, the defaults); light,
 dark, or the browser's setting is `colorMode`.
 

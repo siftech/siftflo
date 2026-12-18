@@ -1,8 +1,10 @@
 // An edge, drawn by its kind: plain, dashed, dotted, or faint; with a
-// mid-line chevron (generation, say) or a mark at its end; colored by data
-// (a confidence, fading from its source's color to its target's) only when
-// its kind takes color. Edges that carry no confidence (a semantic
-// dependency, a plain flow) stay the theme's edge color in every view.
+// mid-line chevron or a mark at its end; or outlined (what an activity
+// generated, say): a band in the card's color, its rims and its hollow
+// head in the edge's color. Colored by data (a confidence, fading from its
+// source's color to its target's) only when its kind takes color. Edges
+// that carry no confidence (a semantic dependency, a plain flow) stay the
+// theme's edge color in every view.
 
 import { createContext, memo, useContext, useId } from "react";
 import { BaseEdge, EdgeLabelRenderer } from "@xyflow/react";
@@ -43,6 +45,24 @@ const NEUTRAL_WIDTH = ICON_DATA.edges.neutralWidth;
 
 // Dash patterns by name, at an edge's own width (dots need round caps).
 const DASHES = ICON_DATA.edges.dashes;
+// An outlined edge's band, rims, and head, per unit of the edge measure.
+const OUTLINE = ICON_DATA.edges.outline;
+
+/**
+ * An outlined edge's measures, in px: its band's width (rims included), each
+ * rim's, and its head's half width and length (the head's rims outside
+ * those). The edge measure scales them all; the kind's weight, the band and
+ * the head (the rims stay the measure's).
+ */
+export function outlineMeasures(measure, weight) {
+  const scale = measure * (weight || 1);
+  return {
+    band: OUTLINE.band * scale,
+    rim: OUTLINE.rim * measure,
+    headHalf: OUTLINE.headHalf * scale,
+    headLength: OUTLINE.headLength * scale,
+  };
+}
 
 /**
  * A left-to-right cubic from (sx, sy) to (tx, ty), its middle point, and
@@ -81,11 +101,17 @@ function SiftEdge({
   const spec = (data && data.spec) || {};
   const measures = (data && data.measures) || { edge: 1 };
   const colors = spec.takesColor === false ? [] : colorsOf(data && data.color);
-  const { path, middle, direction } = curve(sourceX, sourceY, targetX, targetY);
-  const width =
-    (colors.length ? COLORED_WIDTH : NEUTRAL_WIDTH) *
-    measures.edge *
-    (spec.weight || 1);
+  const outlined = spec.outline === true;
+  const outline = outlined ? outlineMeasures(measures.edge, spec.weight) : null;
+  // An outlined band stops inside its head (by a rim and a pixel), so the
+  // head's fill covers the seam; the head's tip is the edge's end.
+  const bandEnd = outlined ? targetX - outline.headLength + outline.rim + 1 : targetX;
+  const { path, middle, direction } = curve(sourceX, sourceY, bandEnd, targetY);
+  const width = outlined
+    ? outline.band
+    : (colors.length ? COLORED_WIDTH : NEUTRAL_WIDTH) *
+      measures.edge *
+      (spec.weight || 1);
   let stroke = "var(--sf-edge)";
   if (colors.length === 1) {
     stroke = colors[0];
@@ -149,20 +175,39 @@ function SiftEdge({
           style={{ strokeWidth: width + 6 }}
         />
       ) : null}
-      <BaseEdge id={id} path={path} style={style} interactionWidth={16} />
+      {outlined ? (
+        <Outlined
+          id={id}
+          path={path}
+          style={style}
+          outline={outline}
+          tip={[targetX, targetY]}
+          headColor={markColor}
+        />
+      ) : (
+        <>
+          <BaseEdge id={id} path={path} style={style} interactionWidth={16} />
+          {spec.mid === "chevron" ? (
+            <Chevron at={middle} direction={direction} color={markColor} />
+          ) : null}
+          {spec.end ? (
+            <EndMark
+              kind={spec.end}
+              x={targetX}
+              y={targetY}
+              color={markColor}
+              width={width}
+            />
+          ) : null}
+        </>
+      )}
       {data && data.orArc ? (
-        <OrArc x={targetX} y={targetY} color={markColor} />
-      ) : null}
-      {spec.mid === "chevron" ? (
-        <Chevron at={middle} direction={direction} color={markColor} />
-      ) : null}
-      {spec.end ? (
-        <EndMark
-          kind={spec.end}
+        <OrArc
           x={targetX}
           y={targetY}
           color={markColor}
-          width={width}
+          // Outside an outlined edge's head, which would hide it.
+          radius={outlined ? outline.headLength + 9 : 22}
         />
       ) : null}
       {data && data.label ? (
@@ -202,6 +247,65 @@ function colorsOf(color) {
   return [color];
 }
 
+/**
+ * An outlined edge (round 17): its rims, the band's and the hollow head's,
+ * in the edge's stroke (a gradient, too), then their inside in the card's
+ * color over them. Edges arrive from the left, level, so the head points
+ * right with its tip at the edge's end. Its kind's dash and opacity apply
+ * to the whole; a middle chevron or end mark isn't drawn (the head is its
+ * end).
+ */
+function Outlined({ id, path, style, outline, tip, headColor }) {
+  const { band, rim, headHalf, headLength } = outline;
+  const [tipX, tipY] = tip;
+  const head = [
+    [tipX - headLength, tipY - headHalf],
+    [tipX, tipY],
+    [tipX - headLength, tipY + headHalf],
+  ]
+    .map((point) => point.join(" "))
+    .join(" ");
+  const dash = style.strokeDasharray;
+  return (
+    <g className="sf-edge-outlined" opacity={style.opacity}>
+      {/* The rims: the band at its full width, the head grown by a rim. */}
+      <path
+        className="sf-edge-rim"
+        d={path}
+        fill="none"
+        stroke={style.stroke}
+        strokeWidth={band}
+        strokeDasharray={dash}
+      />
+      <polygon
+        className="sf-edge-head"
+        points={head}
+        fill={headColor}
+        stroke={headColor}
+        strokeWidth={2 * rim}
+        strokeLinejoin="round"
+      />
+      {/* The inside, in the card's color: what's left between the rims. */}
+      <path
+        className="sf-edge-inside"
+        d={path}
+        fill="none"
+        stroke="var(--sf-card)"
+        strokeWidth={Math.max(band - 2 * rim, 0)}
+        strokeDasharray={dash}
+      />
+      <polygon className="sf-edge-head-inside" points={head} fill="var(--sf-card)" />
+      {/* Clicks and hover, on the band's full width (drawn transparent). */}
+      <BaseEdge
+        id={id}
+        path={path}
+        style={{ stroke: "transparent", strokeWidth: band }}
+        interactionWidth={Math.max(16, band + 8)}
+      />
+    </g>
+  );
+}
+
 /** A small chevron at the edge's middle, pointing along it ("made by"). */
 function Chevron({ at, direction, color }) {
   const angle = (Math.atan2(direction[1], direction[0]) * 180) / Math.PI;
@@ -223,8 +327,7 @@ function Chevron({ at, direction, color }) {
  * on it, as feature models draw "any one of these". Edges arrive from the
  * left, so the arc spans the left side, 150 to 210 degrees.
  */
-function OrArc({ x, y, color }) {
-  const radius = 22;
+function OrArc({ x, y, color, radius = 22 }) {
   const point = (degrees) => [
     x + radius * Math.cos((degrees * Math.PI) / 180),
     y + radius * Math.sin((degrees * Math.PI) / 180),

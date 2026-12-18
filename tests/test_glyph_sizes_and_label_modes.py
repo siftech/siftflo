@@ -104,5 +104,8 @@ def test_known_choices_pass():
     assert graph.check() == []
     assert CHOICES == {
         "nodes": {"size": ("small",), "portSpacing": ("top", "even")},
-        "edges": {"labels": ("always", "hover", "off")},
+        "edges": {
+            "labels": ("always", "hover", "off"),
+            "outline": (True, False),
+        },
     }

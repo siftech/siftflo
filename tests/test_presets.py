@@ -32,6 +32,7 @@ FIELDS = {
         "join",
         "labels",
         "label",
+        "outline",
     },
     "callouts": {"icon", "accent", "label"},
     "statuses": {"icon", "label", "accent"},
@@ -50,6 +51,7 @@ CHOICES = {
     ("nodes", "size"): {"small"},
     ("nodes", "portSpacing"): {"top", "even"},
     ("edges", "labels"): {"always", "hover", "off"},
+    ("edges", "outline"): {True, False},
 }
 
 

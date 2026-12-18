@@ -8,6 +8,32 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.15.0 (2026-12-18)
+
+### Added
+
+- Outlined edges (proposal 23, round 17): an edge kind's `outline: true`
+  draws it as a band in the card's color, its rims and a hollow head at
+  its end in the edge's color (a confidence, fading from source to target
+  as lines do; else the line color). At the default edge measure, the band
+  is 8 px wide, its rims 2.4, its head 15.8 px across and 11 long
+  (`icons.json`'s `edges.outline`, scaled by the edge measure; a kind's
+  `weight` widens the band and head). Its kind's dash and opacity apply;
+  its `mid` and `end` aren't drawn. Outlined edges are drawn after the
+  rest, so a band crossing a line hides it, as a bridge does. The legend
+  draws an outlined kind as it's drawn, its inside cut out. `check()`
+  reports an `outline` other than true or false ("unknown choice").
+
+### Changed
+
+- The provenance preset's `generation` and `alternative` are outlined, in
+  place of a middle chevron, so what an activity made reads apart from
+  what it used. An app that wants the chevron back sets
+  `{"generation": {"outline": False, "mid": "chevron"}}` in its vocabulary.
+- The "or" arc across alternatives is drawn by the last of them (it was
+  the first), so no band of the group covers it; outside an outlined
+  edge's head.
+
 ## 0.14.0 (2026-12-18)
 
 ### Added

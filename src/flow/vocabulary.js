@@ -14,7 +14,7 @@ export { PRESETS };
 // Python's check_graph reports the same (siftflo.graph.CHOICES).
 export const CHOICES = {
   nodes: { size: Object.keys(GEOMETRY.glyph.sizes), portSpacing: ["top", "even"] },
-  edges: { labels: ["always", "hover", "off"] },
+  edges: { labels: ["always", "hover", "off"], outline: [true, false] },
 };
 
 /** Report each kind's field whose value isn't one of its choices. */

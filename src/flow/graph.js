@@ -237,6 +237,14 @@ export function buildGraph(appNodes, appEdges, vocabulary, measures, problems) {
     }
     edges.push(flowEdge);
   }
+  // Outlined edges after the rest (a stable sort: otherwise in the app's
+  // order), so where one crosses another edge its band hides that edge's
+  // line, as a bridge does, rather than being cut by it.
+  edges.sort(
+    (first, second) =>
+      Number(first.data.spec.outline === true) -
+      Number(second.data.spec.outline === true),
+  );
   markAlternatives(edges);
   // No edge is lifted by hand (0.11.1): React Flow already draws a child one
   // level above its container and an edge at its deeper end's level, so an
@@ -341,8 +349,9 @@ export function stackLayers(count) {
 
 /**
  * Edges of a kind joining as "any one of these" (`join: "any"`) that
- * arrive at the same port, two or more: the first draws the arc across
- * them all ("or", as feature models draw it).
+ * arrive at the same port, two or more: the last drawn draws the arc across
+ * them all ("or", as feature models draw it), so no edge of the group
+ * (an outlined band, say) is drawn over it.
  */
 function markAlternatives(edges) {
   const groups = new Map();
@@ -355,7 +364,8 @@ function markAlternatives(edges) {
   }
   for (const group of groups.values()) {
     if (group.length > 1) {
-      group[0].data = { ...group[0].data, orArc: true };
+      const last = group[group.length - 1];
+      last.data = { ...last.data, orArc: true };
     }
   }
 }

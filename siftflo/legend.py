@@ -105,6 +105,56 @@ def node_mark(
     return _svg(size * 40 / 28, size, "0 0 40 28", body, word)
 
 
+def outlined_edge_sample(
+    spec: Mapping[str, Any],
+    *,
+    size: float,
+    color: str,
+    edge_measure: float,
+    word: str,
+    mask_id: str,
+) -> str:
+    """An outlined edge kind (``outline: true``) as the canvas draws it: a
+    band with rims and a hollow head, in a 40 x 20 box. Its inside is cut
+    out (a mask, as a node kind's icon is), so the panel's ground shows
+    through, as the card's color does on the canvas."""
+    outline = ICONS["edges"]["outline"]
+    scale = edge_measure * (spec.get("weight") or 1)
+    band = outline["band"] * scale
+    rim = outline["rim"] * edge_measure
+    half = outline["headHalf"] * scale
+    length = outline["headLength"] * scale
+    middle, start, tip = 10, 2, 38
+    band_end = tip - length + rim + 1
+    dash = spec.get("dash")
+    pattern = ICONS["edges"]["dashes"].get(dash, dash) if dash else None
+    dashing = f' stroke-dasharray="{pattern}"' if pattern else ""
+    line = f'd="M{start} {middle} L{_number(band_end)} {middle}" fill="none"'
+    head = (
+        f"{_number(tip - length)},{_number(middle - half)} {tip},{middle} "
+        f"{_number(tip - length)},{_number(middle + half)}"
+    )
+    inside = (
+        f'<mask id="{mask_id}"><rect width="40" height="20" fill="white"/>'
+        f'<path {line} stroke="black" '
+        f'stroke-width="{_number(max(band - 2 * rim, 0))}"{dashing}/>'
+        f'<polygon points="{head}" fill="black"/></mask>'
+    )
+    body = (
+        f"<defs>{inside}</defs>"
+        + (
+            f'<g opacity="{_number(spec["opacity"])}"'
+            if spec.get("opacity") is not None
+            else "<g"
+        )
+        + f' mask="url(#{mask_id})">'
+        f'<path {line} stroke="{color}" stroke-width="{_number(band)}"{dashing}/>'
+        f'<polygon points="{head}" fill="{color}" stroke="{color}" '
+        f'stroke-width="{_number(2 * rim)}" stroke-linejoin="round"/></g>'
+    )
+    return _svg(size * 40 / 20, size, "0 0 40 20", body, word)
+
+
 def edge_sample(
     spec: Mapping[str, Any],
     *,
@@ -115,7 +165,8 @@ def edge_sample(
 ) -> str:
     """An edge kind as a short line: its width (neutral, times the canvas's
     edge measure and its weight), dash, opacity, middle chevron, and end
-    mark, as the canvas strokes it."""
+    mark, as the canvas strokes it. (An outlined kind is drawn by
+    outlined_edge_sample.)"""
     edges = ICONS["edges"]
     width = edges["neutralWidth"] * edge_measure * (spec.get("weight") or 1)
     length, middle = 40, 6
@@ -304,6 +355,15 @@ def legend(
                     color=color,
                     mask_id=f"{id_prefix}-{len(entries)}",
                     word=word,
+                )
+            elif section == "edges" and spec.get("outline") is True:
+                svg = outlined_edge_sample(
+                    spec,
+                    size=size,
+                    color=color,
+                    edge_measure=edge_measure,
+                    word=word,
+                    mask_id=f"{id_prefix}-{len(entries)}",
                 )
             elif section == "edges":
                 svg = edge_sample(
