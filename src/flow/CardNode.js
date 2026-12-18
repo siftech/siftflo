@@ -8,11 +8,11 @@
 // shape and icon, the title outside). A container collapsed to a card is
 // drawn here too, its border ports as rows.
 
-import { memo, useState } from "react";
+import { memo } from "react";
 import { Port } from "./ports";
 import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, KindBadge } from "./marks";
-import { LevelControls } from "./levels";
+import { LevelControls, useLingeringHover } from "./levels";
 import { GlyphLevel, IconShape, Label } from "./GlyphNode";
 import {
   GEOMETRY,
@@ -24,7 +24,7 @@ import { Lines, TitleText, tooltipOf } from "./TextLines";
 import { CardStatus, GlyphStatus, MarkChips, Progress } from "./status";
 
 function CardNode({ id, data, selected }) {
-  const [hovered, setHovered] = useState(false);
+  const [hovered, setHovered] = useLingeringHover();
   const level = data.shownLevel || "full";
   if (level === "glyph") {
     return <CardAsGlyph id={id} data={data} selected={selected} />;

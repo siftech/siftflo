@@ -9,7 +9,7 @@ import { memo, useState } from "react";
 import { Port } from "./ports";
 import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, Icon } from "./marks";
-import { LevelControls } from "./levels";
+import { LevelControls, useLingeringHover } from "./levels";
 import { GlyphStatus, MarkChips } from "./status";
 import {
   PICTURE_GAP,
@@ -227,7 +227,7 @@ export function Label({ title, value, place }) {
 
 /** A glyph that also shows the level buttons: a card drawn at glyph level. */
 export function GlyphLevel({ id, data, selected, children }) {
-  const [hovered, setHovered] = useState(false);
+  const [hovered, setHovered] = useLingeringHover();
   return (
     <div
       onMouseEnter={() => setHovered(true)}

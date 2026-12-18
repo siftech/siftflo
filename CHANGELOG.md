@@ -8,6 +8,16 @@ break things, so such entries start with **Breaking:** and say what to change.
 
 ## Unreleased
 
+## 0.12.1 (2026-12-18)
+
+### Fixed
+
+- A node's level buttons stay while the pointer crosses the gap between the
+  node and them (6 px, or 26 above mark chips), and go 300 ms after it has
+  left both. They used to vanish the moment it left the node, so they could
+  only be reached by selecting the node first, or by a quick flick across
+  the gap.
+
 ## 0.12.0 (2026-12-18)
 
 ### Added

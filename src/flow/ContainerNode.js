@@ -5,11 +5,11 @@
 // reverse on the right border. Collapsed (compact or glyph), it's a card
 // whose rows are those border ports, its children hidden.
 
-import { memo, useState } from "react";
+import { memo } from "react";
 import { Port } from "./ports";
 import { NODE_IN, NODE_OUT } from "./graph";
 import { Badge, KindBadge } from "./marks";
-import { LevelControls } from "./levels";
+import { LevelControls, useLingeringHover } from "./levels";
 import CardNode from "./CardNode";
 import { CardStatus, MarkChips, Progress } from "./status";
 import { borderPortTops, hasPorts, nodeText, titleRowHeight } from "./geometry";
@@ -18,7 +18,7 @@ import { Lines, TitleText, tooltipOf } from "./TextLines";
 
 function ContainerNode(props) {
   const { id, data, selected } = props;
-  const [hovered, setHovered] = useState(false);
+  const [hovered, setHovered] = useLingeringHover();
   const level = data.shownLevel || "full";
   if (level !== "full") {
     return <CardNode {...props} />;
