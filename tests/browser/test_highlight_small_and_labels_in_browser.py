@@ -102,7 +102,8 @@ def test_highlighted_set_from_the_page_s_script(serve, page):
     page.wait_for_selector('#flow .react-flow__node[data-id="plan"]')
     assert not lit(page, "plan")
     page.get_by_role("button", name="point").click()
-    page.wait_for_selector("#flow style[data-sf-highlight]")
+    # A style element is never "visible": wait for it to be in the page.
+    page.wait_for_selector("#flow style[data-sf-highlight]", state="attached")
     assert lit(page, "plan")
     assert lit(page, "rank")  # muted, drawn whole while highlighted
     assert lit(page, "group")  # "inner" is hidden in it: the container lights
