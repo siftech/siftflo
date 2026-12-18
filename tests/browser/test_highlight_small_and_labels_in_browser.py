@@ -58,19 +58,25 @@ def sample():
     return graph
 
 
+# Whether a node is drawn highlighted: its part ringed, and whole.
+LIT = """id => {
+    const node = document.querySelector(`#flow .react-flow__node[data-id="${id}"]`);
+    const part = node.querySelector('.sf-card, .sf-glyph, .sf-container');
+    return getComputedStyle(part).outlineStyle === 'solid'
+        && getComputedStyle(node).opacity === '1';
+}"""
+
+
 def lit(page, node):
-    """Whether a node is drawn highlighted: its part ringed, and whole."""
-    return page.evaluate(
-        """id => {
-            const node = document.querySelector(
-                `#flow .react-flow__node[data-id="${id}"]`,
-            );
-            const part = node.querySelector('.sf-card, .sf-glyph, .sf-container');
-            return getComputedStyle(part).outlineStyle === 'solid'
-                && getComputedStyle(node).opacity === '1';
-        }""",
-        node,
-    )
+    """Whether a node is drawn highlighted now."""
+    return page.evaluate(LIT, node)
+
+
+def lights_up(page, node):
+    """Whether a node is drawn highlighted within a moment: a muted node
+    fades to whole over 120 ms (muting's transition), so wait it out."""
+    page.wait_for_function(LIT, arg=node, timeout=2000)
+    return True
 
 
 def test_highlighted_set_from_the_page_s_script(serve, page):
@@ -104,9 +110,9 @@ def test_highlighted_set_from_the_page_s_script(serve, page):
     page.get_by_role("button", name="point").click()
     # A style element is never "visible": wait for it to be in the page.
     page.wait_for_selector("#flow style[data-sf-highlight]", state="attached")
-    assert lit(page, "plan")
-    assert lit(page, "rank")  # muted, drawn whole while highlighted
-    assert lit(page, "group")  # "inner" is hidden in it: the container lights
+    assert lights_up(page, "plan")
+    assert lights_up(page, "rank")  # muted, drawn whole while highlighted
+    assert lights_up(page, "group")  # "inner" is hidden in it: it lights
     assert not lit(page, "small")
     assert (
         page.evaluate(
