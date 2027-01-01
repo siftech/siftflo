@@ -18,17 +18,17 @@
     "@xyflow/react": "^13.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.20",
-    "@babel/preset-env": "^7.29.20",
-    "@babel/preset-react": "^7.29.17",
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "@babel/preset-react": "^8.1.5",
     "babel-loader": "^10.1.1",
     "css-loader": "^7.1.5",
     "prop-types": "^15.8.1",
     "react": "^19.3.1",
-    "react-docgen": "^5.4.3",
+    "react-docgen": "^8.0.5",
     "react-dom": "^19.3.1",
     "style-loader": "^4.0.0",
-    "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.3"
+    "webpack": "^5.114.5",
+    "webpack-cli": "^8.0.0"
   }
 }
